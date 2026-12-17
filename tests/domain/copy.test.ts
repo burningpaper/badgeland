@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { awardForecast, ordinal } from "@/domain/copy";
+import { awardForecast, badgeCount, ordinal } from "@/domain/copy";
 
 describe("awardForecast", () => {
   it("names the reward a badge will unlock", () => {
@@ -33,4 +33,18 @@ describe("ordinal", () => {
     [101, "101st"],
     [111, "111th"],
   ])("%i → %s", (n, expected) => expect(ordinal(n)).toBe(expected));
+});
+
+describe("badgeCount", () => {
+  it("names a specific badge", () => {
+    expect(badgeCount(3, { badgeName: "Teeth first time" })).toBe("3 Teeth first time badges");
+    expect(badgeCount(1, { badgeName: "Teeth first time" })).toBe("1 Teeth first time badge");
+  });
+  it("names a category, with its level when the reward has one", () => {
+    expect(badgeCount(5, { categoryName: "Bedtime", level: null })).toBe("5 Bedtime badges");
+    expect(badgeCount(2, { categoryName: "Bedtime", level: 2 })).toBe("2 Level 2 Bedtime badges");
+  });
+  it("can say 'n of m' for progress", () => {
+    expect(badgeCount(5, { categoryName: "Bedtime", level: null }, 4)).toBe("4 of 5 Bedtime badges");
+  });
 });

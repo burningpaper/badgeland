@@ -171,28 +171,53 @@ export async function topUpUnlocks(tx: Tx, eventId: string, now: Date): Promise<
  * only while nothing it produced has reached the child or been relied on:
  * no badge collected, no reward delivered, no badge used by a later level-up.
  */
-export async function canUndo(db: Db | Tx, eventId: string): Promise<{ ok: true } | { ok: false; reason: UndoReason }> {
-  const [event] = await db.select().from(awardEvents).where(eq(awardEvents.id, eventId));
-  if (!event) throw new NotFoundError("That award");
-  if (event.undoneAt) return { ok: false, reason: "already-undone" };
+export type UndoCheck = { ok: true } | { ok: false; reason: UndoReason };
 
-  const eventAwards = await db.select().from(awards).where(eq(awards.eventId, eventId));
-  if (eventAwards.some((a) => a.collectedAt)) return { ok: false, reason: "collected" };
+export async function canUndo(db: Db | Tx, eventId: string): Promise<UndoCheck> {
+  const result = (await undoEligibility(db, [eventId])).get(eventId);
+  if (!result) throw new NotFoundError("That award");
+  return result;
+}
 
-  const unlocks = await db.select().from(rewardUnlocks).where(eq(rewardUnlocks.eventId, eventId));
-  if (unlocks.some((u) => u.deliveredAt)) return { ok: false, reason: "delivered" };
+/**
+ * Whether each event can still be undone, checked for many events at once
+ * (the award log asks about a whole page of them). The rules, in order:
+ * already undone; the child has collected something from it; a reward it
+ * unlocked was delivered; or a later, still-standing level-up used one of its
+ * badges. Unknown ids are simply absent from the map.
+ */
+export async function undoEligibility(db: Db | Tx, eventIds: string[]): Promise<Map<string, UndoCheck>> {
+  const result = new Map<string, UndoCheck>();
+  if (eventIds.length === 0) return result;
+  const events = await db.select().from(awardEvents).where(inArray(awardEvents.id, eventIds));
+  const eventAwards = await db.select().from(awards).where(inArray(awards.eventId, eventIds));
+  const unlocks = await db.select().from(rewardUnlocks).where(inArray(rewardUnlocks.eventId, eventIds));
 
-  const ownIds = new Set(eventAwards.map((a) => a.id));
-  const consumers = eventAwards.map((a) => a.consumedByAwardId).filter((id): id is string => !!id && !ownIds.has(id));
-  if (consumers.length > 0) {
-    const live = await db
-      .select({ id: awards.id })
-      .from(awards)
-      .innerJoin(awardEvents, eq(awards.eventId, awardEvents.id))
-      .where(and(inArray(awards.id, consumers), isNull(awardEvents.undoneAt)));
-    if (live.length > 0) return { ok: false, reason: "consumed-by-later-event" };
+  const consumerIds = [...new Set(eventAwards.map((a) => a.consumedByAwardId).filter((id): id is string => !!id))];
+  const liveConsumers =
+    consumerIds.length === 0
+      ? []
+      : await db
+          .select({ id: awards.id, eventId: awards.eventId })
+          .from(awards)
+          .innerJoin(awardEvents, eq(awards.eventId, awardEvents.id))
+          .where(and(inArray(awards.id, consumerIds), isNull(awardEvents.undoneAt)));
+  const liveConsumerEvent = new Map(liveConsumers.map((c) => [c.id, c.eventId]));
+
+  for (const event of events) {
+    const own = eventAwards.filter((a) => a.eventId === event.id);
+    const consumedElsewhere = own.some((a) => {
+      const consumerEvent = a.consumedByAwardId ? liveConsumerEvent.get(a.consumedByAwardId) : undefined;
+      return consumerEvent !== undefined && consumerEvent !== event.id;
+    });
+    let check: UndoCheck = { ok: true };
+    if (event.undoneAt) check = { ok: false, reason: "already-undone" };
+    else if (own.some((a) => a.collectedAt)) check = { ok: false, reason: "collected" };
+    else if (unlocks.some((u) => u.eventId === event.id && u.deliveredAt)) check = { ok: false, reason: "delivered" };
+    else if (consumedElsewhere) check = { ok: false, reason: "consumed-by-later-event" };
+    result.set(event.id, check);
   }
-  return { ok: true };
+  return result;
 }
 
 export async function undoEvent(db: Db, eventId: string, now: Date = new Date()): Promise<void> {

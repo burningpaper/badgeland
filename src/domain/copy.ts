@@ -23,3 +23,18 @@ export function awardForecast(
   if (unlockedRewardNames.length === 0) return first;
   return `${first} It unlocks ${joinNames(unlockedRewardNames)}.`;
 }
+
+export type BadgeCountSubject = { badgeName: string } | { categoryName: string; level: 1 | 2 | 3 | null };
+
+/**
+ * How many of what a reward needs: "5 Bedtime badges", "1 Teeth first time
+ * badge", "2 Level 2 Bedtime badges" — or, with `progress`, "4 of 5 Bedtime badges".
+ */
+export function badgeCount(required: number, subject: BadgeCountSubject, progress?: number): string {
+  const name =
+    "badgeName" in subject
+      ? subject.badgeName
+      : `${subject.level === null ? "" : `Level ${subject.level} `}${subject.categoryName}`;
+  const amount = progress === undefined ? `${required}` : `${progress} of ${required}`;
+  return `${amount} ${name} ${required === 1 ? "badge" : "badges"}`;
+}
