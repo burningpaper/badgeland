@@ -159,3 +159,13 @@ Then came the live walkthrough against production with the family's passcode. Ev
 - an award reached the paired iPad in 1.3 seconds
 - Claude drew an icon in 43 seconds on Vercel
 - the counts-from rule showed up in the reward editor
+
+## 2026-12-17 — One bar per reward
+
+The first real reward exposed a lie in the Progress screen. A parent made "Extra piece of chocolate: 5 toothbrush badges" and then looked at the Bedtime card. It showed a single bar under the word "Bedtime", saying "4 more badges to go". The bar was about one badge, but the card was about a whole category. Once a second reward came along, the card could only ever show one of them, and nothing said which badges actually counted.
+
+Now every category card lists each reward that's linked to it as its own slim bar, labelled in the reward's own terms: "2 of 5 Tidy room badges", "0 of 3 Level 1 Bedtime badges". Rewards are sorted nearest first, at most three to a card. Any beyond that become a "+N more rewards on the Rewards page" link, so a busy category can't push everything else off the screen. A card with nothing to work toward says so instead of showing an empty bar.
+
+The cards no longer stretch either. The panel had been told to grow to the height of its grid row, which is why a single-reward card stood half a screen tall next to "Latest badges".
+
+The query does the counting (`rewardsFor` in `child.ts`), using the same `badgeCount` copy as the Rewards page, so both screens describe a reward the same way.

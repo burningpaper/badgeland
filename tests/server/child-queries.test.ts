@@ -48,9 +48,40 @@ describe("the child sees only what they've collected", () => {
     const progress = await getChildProgress(db, later);
     expect(progress.levels[0]).toEqual({ level: 1, count: 2, next: "3 more for a Level 2" });
     expect(progress.categories[0]).toMatchObject({ name: "Chores", earned: 2 });
-    expect(progress.categories[0].nextReward).toMatchObject({ name: "Sticker", toGoLabel: "1 more badge to go" });
+    expect(progress.categories[0].rewards).toMatchObject([{ name: "Sticker", countLabel: "2 of 3 Tidy room badges" }]);
     expect((await getChildBadges(db)).find((b) => b.id === world.tidy)).toMatchObject({ times: 2, locked: false });
     expect((await getChildRewards(db, later)).toward[0]).toMatchObject({ name: "Sticker", current: 2, toGo: 1 });
+  });
+
+  it("gives each category card one bar per linked reward, nearest first, saying exactly what each counts", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db, { l1ToL2: null });
+    await addReward(db, { name: "Chocolate", target: { type: "badge", badgeId: world.tidy }, requiredCount: 5 });
+    await addReward(db, { name: "Movie night", target: { type: "category", categoryId: world.categoryId, level: null }, requiredCount: 4 });
+    await addReward(db, { name: "Park", target: { type: "category", categoryId: world.categoryId, level: 2 }, requiredCount: 2 });
+    await awardTimes(db, world.tidy, 2);
+    await awardTimes(db, world.teeth, 1, 10);
+    await collectAll(db);
+
+    const [chores] = (await getChildProgress(db, later)).categories;
+    expect(chores.rewards.map((r) => [r.name, r.countLabel])).toEqual([
+      ["Movie night", "3 of 4 Chores badges"],
+      ["Park", "0 of 2 Level 2 Chores badges"],
+      ["Chocolate", "2 of 5 Tidy room badges"],
+    ]);
+    expect(chores.rewards[0].progress).toBe(0.75);
+    expect(chores.moreRewards).toBe(0);
+  });
+
+  it("shows at most three reward bars per category and counts the rest", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db, { l1ToL2: null });
+    for (const [name, n] of [["A", 2], ["B", 3], ["C", 4], ["D", 5]] as const) {
+      await addReward(db, { name, target: { type: "badge", badgeId: world.tidy }, requiredCount: n });
+    }
+    const [chores] = (await getChildProgress(db, later)).categories;
+    expect(chores.rewards.map((r) => r.name)).toEqual(["A", "B", "C"]);
+    expect(chores.moreRewards).toBe(1);
   });
 
   it("shows an unlocked reward as earned only once it has been celebrated", async () => {

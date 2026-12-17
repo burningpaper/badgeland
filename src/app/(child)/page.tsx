@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { deviceDb } from "@/auth/guards";
 import { Badge } from "@/components/badge/Badge";
 import { SEED_ICONS } from "@/components/badge/icons";
@@ -88,33 +89,49 @@ function LevelCard({ total, delay }: { total: LevelTotal; delay: number }) {
   );
 }
 
+/**
+ * One category: how many badges it has given, then a bar for each reward that
+ * counts its badges. Each bar says exactly what it counts ("2 of 5 Brush teeth
+ * badges"), so a reward for one badge never passes for the whole category.
+ */
 function CategoryCard({ category, delay }: { category: CategoryProgress; delay: number }) {
-  const reward = category.nextReward;
   return (
-    <Panel
-      className="rise flex grow items-center gap-5 px-5 pt-3 pb-3.5 max-sm:flex-wrap max-sm:gap-3"
-      style={{ animationDelay: `${delay}ms` }}
-    >
-      <Badge level={1} colour={category.colour} iconSvg={category.iconSvg} size={84} />
-      <div className="flex min-w-0 grow flex-col gap-[7px]">
-        <div className="flex items-baseline gap-3">
-          <div className="font-display text-[27px] leading-tight font-extrabold">{category.name}</div>
-          <div className="text-[15px] font-bold text-soft">
+    <Panel className="rise flex flex-col gap-4 px-5 pt-4 pb-5" style={{ animationDelay: `${delay}ms` }}>
+      <div className="flex items-center gap-4">
+        <Badge level={1} colour={category.colour} iconSvg={category.iconSvg} size={64} />
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+          <h2 className="m-0 font-display text-[27px] leading-tight font-extrabold">{category.name}</h2>
+          <span className="text-[15px] font-bold text-soft">
             {category.earned} {category.earned === 1 ? "badge" : "badges"}
-          </div>
+          </span>
         </div>
-        <ProgressTube
-          value={reward?.progress ?? 1}
-          colour={category.colour}
-          label={reward ? `${category.name}: ${reward.toGoLabel} for ${reward.name}` : `${category.name}: all rewards earned`}
-        />
-        <div className="text-[16px] font-extrabold">{reward ? reward.toGoLabel : "All rewards earned!"}</div>
       </div>
-      {reward && (
-        <div className="flex w-[176px] shrink-0 flex-col items-center gap-2 text-center max-sm:w-full max-sm:flex-row max-sm:text-left">
-          <Badge level={2} colour={reward.colour} iconSvg={reward.iconSvg ?? SEED_ICONS.gift} size={52} />
-          <div className="mt-1 text-[15px] leading-tight font-extrabold">{reward.name}</div>
-        </div>
+
+      {category.rewards.length === 0 ? (
+        <p className="m-0 text-[16px] font-bold text-soft">No rewards to work toward here yet.</p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
+          {category.rewards.map((reward) => (
+            <li key={reward.rewardId} className="flex items-center gap-3.5">
+              <div className="shrink-0 pb-1">
+                <Badge level={2} colour={reward.colour} iconSvg={reward.iconSvg ?? SEED_ICONS.gift} size={46} />
+              </div>
+              <div className="flex min-w-0 grow flex-col gap-1.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span className="text-[18px] leading-tight font-extrabold">{reward.name}</span>
+                  <span className="text-[15px] font-bold text-soft">{reward.countLabel}</span>
+                </div>
+                <ProgressTube value={reward.progress} colour={category.colour} label={`${reward.name}: ${reward.countLabel}`} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {category.moreRewards > 0 && (
+        <Link href="/rewards" className="self-start text-[15px] font-extrabold text-soft underline-offset-4 hover:underline">
+          +{category.moreRewards} more {category.moreRewards === 1 ? "reward" : "rewards"} on the Rewards page
+        </Link>
       )}
     </Panel>
   );

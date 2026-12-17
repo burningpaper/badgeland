@@ -33,6 +33,7 @@ import { childWhen } from "@/domain/when";
 import { targetOf } from "@/server/awards";
 
 const LATEST_SHOWN = 4;
+const REWARDS_PER_CARD = 3;
 const DELIVERED_SHOWN = 6;
 
 // ---------- Loading ----------
@@ -122,14 +123,25 @@ async function allBadges(db: Db) {
 // ---------- Progress board ----------
 
 export type LevelTotal = { level: Level; count: number; next: string };
-export type NextReward = { name: string; colour: string; iconSvg: string | null; progress: number; toGoLabel: string };
+/** One reward bar on a category card: "Movie night · 3 of 4 Bedtime badges". */
+export type CategoryReward = {
+  rewardId: string;
+  name: string;
+  colour: string;
+  iconSvg: string | null;
+  progress: number;
+  countLabel: string;
+};
 export type CategoryProgress = {
   id: string;
   name: string;
   colour: string;
   iconSvg: string | null;
   earned: number;
-  nextReward: NextReward | null;
+  /** Every reward that counts badges from this category, nearest first, at most REWARDS_PER_CARD. */
+  rewards: CategoryReward[];
+  /** How many more linked rewards there are beyond those shown. */
+  moreRewards: number;
 };
 export type LatestBadge = { badgeId: string; name: string; colour: string; level: Level; iconSvg: string | null; when: string };
 export type ChildProgress = { childName: string; levels: LevelTotal[]; categories: CategoryProgress[]; latest: LatestBadge[] };
@@ -156,7 +168,7 @@ export async function getChildProgress(db: Db, now: Date = new Date()): Promise<
       colour: category.colour,
       iconSvg: firstBadge?.iconSvg ?? null,
       earned: view.collected.filter((a) => a.categoryId === category.id).length,
-      nextReward: nextRewardFor(category.id, rewardRows, badgeById, view.countable),
+      ...rewardsFor(category, rewardRows, badgeById, view.countable),
     };
   });
 
@@ -202,26 +214,39 @@ function rewardTouchesCategory(reward: Reward, categoryId: string, badgeCategory
   return target.type === "category" ? target.categoryId === categoryId : badgeCategory(target.badgeId) === categoryId;
 }
 
-function nextRewardFor(
-  categoryId: string,
+/**
+ * The reward bars for one category card. A reward belongs to a category when
+ * it counts the whole category or one badge in it; each bar says exactly what
+ * it counts, so a "5 Brush teeth badges" reward never passes for the category's.
+ */
+function rewardsFor(
+  category: Category,
   rewardRows: Reward[],
-  badgeById: Map<string, { categoryId: string }>,
+  badgeById: Map<string, { categoryId: string; name: string }>,
   countable: CountableAward[],
-): NextReward | null {
-  const candidates = rewardRows
-    .filter((r) => rewardTouchesCategory(r, categoryId, (id) => badgeById.get(id)?.categoryId))
+): { rewards: CategoryReward[]; moreRewards: number } {
+  const linked = rewardRows
+    .filter((r) => rewardTouchesCategory(r, category.id, (id) => badgeById.get(id)?.categoryId))
     .map((reward) => ({ reward, progress: progressOf(reward, countable) }))
     .filter(({ progress }) => !progress.complete)
-    .sort((a, b) => a.progress.toGo - b.progress.toGo);
-  const best = candidates[0];
-  if (!best) return null;
-  return {
-    name: best.reward.name,
-    colour: best.reward.colour,
-    iconSvg: best.reward.iconSvg,
-    progress: best.progress.current / best.progress.required,
-    toGoLabel: `${best.progress.toGo} more ${best.progress.toGo === 1 ? "badge" : "badges"} to go`,
-  };
+    .sort((a, b) => a.progress.toGo - b.progress.toGo || a.reward.name.localeCompare(b.reward.name));
+
+  const rewards = linked.slice(0, REWARDS_PER_CARD).map(({ reward, progress }) => {
+    const target = targetOf(reward);
+    const subject: BadgeCountSubject =
+      target.type === "badge"
+        ? { badgeName: badgeById.get(target.badgeId)?.name ?? "badge" }
+        : { categoryName: category.name, level: target.level };
+    return {
+      rewardId: reward.id,
+      name: reward.name,
+      colour: reward.colour,
+      iconSvg: reward.iconSvg,
+      progress: progress.current / progress.required,
+      countLabel: badgeCount(progress.required, subject, progress.current),
+    };
+  });
+  return { rewards, moreRewards: linked.length - rewards.length };
 }
 
 function progressOf(reward: Reward, countable: CountableAward[]): RewardProgress {
