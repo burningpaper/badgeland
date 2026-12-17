@@ -9,6 +9,7 @@ import type { Db } from "@/db/client";
 import { settings } from "@/db/schema";
 import { attemptPasscode, hasPasscode, isValidPasscode, setPasscode, type PasscodeAttempt } from "./passcode";
 import { signParentSession } from "./session";
+import { installPrebuiltAnimations } from "@/server/animations";
 import { pairDevice } from "./device";
 
 type Failure = { ok: false; message: string };
@@ -47,6 +48,7 @@ export async function completeSetup(
   await db.insert(settings).values({ id: 1 }).onConflictDoNothing();
   await db.update(settings).set({ childName, timezone: input.timezone }).where(eq(settings.id, 1));
   await setPasscode(db, input.code);
+  await installPrebuiltAnimations(db);
   const { token: deviceToken } = await pairDevice(db, "First device");
   return { ok: true, parentToken: await signParentSession(), deviceToken };
 }

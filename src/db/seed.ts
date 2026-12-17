@@ -4,10 +4,13 @@
  * so a fresh install has something to play with straight away.
  */
 import type { DbOrTx } from "./client";
+import { eq } from "drizzle-orm";
 import { badges, rewards } from "./schema";
 import { PLASTIC } from "@/domain/colour";
 import { SEED_ICONS, type SeedIconKey } from "@/components/badge/icons";
 import { createCategoryWithRollups } from "@/server/admin/categories";
+import { installPrebuiltAnimations } from "@/server/animations";
+import { DEFAULT_FOR_LEVEL } from "@/celebration/prebuilt";
 
 export type SeedIds = {
   categories: Record<string, string>;
@@ -45,6 +48,7 @@ const REWARDS: SeedReward[] = [
 export async function seedDemo(db: DbOrTx): Promise<SeedIds> {
   const ids: SeedIds = { categories: {}, badges: {}, rewards: {} };
   const colourOf: Record<string, string> = {};
+  const animationId = await installPrebuiltAnimations(db);
 
   for (const [i, category] of CATEGORIES.entries()) {
     const created = await createCategoryWithRollups(db, { ...category, sortOrder: i });
@@ -89,6 +93,11 @@ export async function seedDemo(db: DbOrTx): Promise<SeedIds> {
       })
       .returning({ id: rewards.id });
     ids.rewards[name] = row.id;
+  }
+
+  // Every badge starts with its level's default celebration.
+  for (const level of [1, 2, 3] as const) {
+    await db.update(badges).set({ animationId: animationId[DEFAULT_FOR_LEVEL[level]] }).where(eq(badges.level, level));
   }
 
   return ids;

@@ -5,6 +5,7 @@ import { readParentSession } from "@/auth/session";
 import { verifyDevice } from "@/auth/device";
 import { ensureSettings } from "@/db/client";
 import { setPasscode } from "@/auth/passcode";
+import { animations, levelCelebrations } from "@/db/schema";
 
 const t0 = new Date("2026-12-17T10:00:00Z");
 
@@ -28,6 +29,13 @@ describe("completeSetup", () => {
     const settings = await ensureSettings(db);
     expect(settings).toMatchObject({ childName: "Sam", timezone: "Europe/London" });
     expect(settings.passcodeHash).toBeTruthy();
+  });
+
+  it("installs the built-in celebrations so a fresh install can celebrate", async () => {
+    const db = await createTestDb();
+    await completeSetup(db, { code: "24680", confirm: "24680", childName: "Sam", timezone: "UTC" });
+    expect(await db.select().from(animations)).toHaveLength(7);
+    expect(await db.select().from(levelCelebrations)).toHaveLength(2);
   });
 
   it("refuses when the two codes don't match", async () => {
