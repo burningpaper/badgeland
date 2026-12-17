@@ -11,14 +11,14 @@
  *   6. bumps the state version so the child's iPad notices.
  * Everything that tap caused shares the event, which is what Undo works on.
  */
-import { and, count, eq, gte, isNull, lt } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import { awardEvents, awards, badges, categories, rewards, rewardUnlocks, settings } from "@/db/schema";
 import { localDayRange } from "@/domain/daily";
 import { planRollup } from "@/domain/rollup";
 import { countMatching, unlocksOwed } from "@/domain/rewards";
-import type { Level, RewardTarget } from "@/domain/types";
-import { BadgeArchivedError, DailyLimitReachedError, NotFoundError } from "./errors";
+import type { CountableAward, Level, RewardTarget } from "@/domain/types";
+import { BadgeArchivedError, DailyLimitReachedError, NotFoundError, UndoNotAllowedError, type UndoReason } from "./errors";
 import { bumpVersion } from "./version";
 
 export type AwardSummary = { id: string; badgeId: string; origin: "manual" | "rollup" };
@@ -146,12 +146,7 @@ export async function topUpUnlocks(tx: Tx, eventId: string, now: Date): Promise<
   const activeRewards = await tx.select().from(rewards).where(isNull(rewards.archivedAt));
   if (activeRewards.length === 0) return [];
 
-  const earned = await tx
-    .select({ badgeId: awards.badgeId, categoryId: badges.categoryId, level: badges.level })
-    .from(awards)
-    .innerJoin(badges, eq(awards.badgeId, badges.id))
-    .innerJoin(awardEvents, eq(awards.eventId, awardEvents.id))
-    .where(isNull(awardEvents.undoneAt));
+  const earned = await lifetimeAwards(tx);
 
   const created: UnlockSummary[] = [];
   for (const reward of activeRewards) {
@@ -169,6 +164,93 @@ export async function topUpUnlocks(tx: Tx, eventId: string, now: Date): Promise<
     }
   }
   return created;
+}
+
+/**
+ * Undo is for mis-taps, never for taking things away. An event can be undone
+ * only while nothing it produced has reached the child or been relied on:
+ * no badge collected, no reward delivered, no badge used by a later level-up.
+ */
+export async function canUndo(db: Db | Tx, eventId: string): Promise<{ ok: true } | { ok: false; reason: UndoReason }> {
+  const [event] = await db.select().from(awardEvents).where(eq(awardEvents.id, eventId));
+  if (!event) throw new NotFoundError("That award");
+  if (event.undoneAt) return { ok: false, reason: "already-undone" };
+
+  const eventAwards = await db.select().from(awards).where(eq(awards.eventId, eventId));
+  if (eventAwards.some((a) => a.collectedAt)) return { ok: false, reason: "collected" };
+
+  const unlocks = await db.select().from(rewardUnlocks).where(eq(rewardUnlocks.eventId, eventId));
+  if (unlocks.some((u) => u.deliveredAt)) return { ok: false, reason: "delivered" };
+
+  const ownIds = new Set(eventAwards.map((a) => a.id));
+  const consumers = eventAwards.map((a) => a.consumedByAwardId).filter((id): id is string => !!id && !ownIds.has(id));
+  if (consumers.length > 0) {
+    const live = await db
+      .select({ id: awards.id })
+      .from(awards)
+      .innerJoin(awardEvents, eq(awards.eventId, awardEvents.id))
+      .where(and(inArray(awards.id, consumers), isNull(awardEvents.undoneAt)));
+    if (live.length > 0) return { ok: false, reason: "consumed-by-later-event" };
+  }
+  return { ok: true };
+}
+
+export async function undoEvent(db: Db, eventId: string, now: Date = new Date()): Promise<void> {
+  await db.transaction(async (tx) => {
+    await lockSettings(tx);
+    const verdict = await canUndo(tx, eventId);
+    if (!verdict.ok) throw new UndoNotAllowedError(verdict.reason);
+
+    const rollupIds = (
+      await tx
+        .select({ id: awards.id })
+        .from(awards)
+        .where(and(eq(awards.eventId, eventId), eq(awards.origin, "rollup")))
+    ).map((a) => a.id);
+    if (rollupIds.length > 0) {
+      await tx.update(awards).set({ consumedByAwardId: null }).where(inArray(awards.consumedByAwardId, rollupIds));
+    }
+    await tx.delete(rewardUnlocks).where(eq(rewardUnlocks.eventId, eventId));
+    await tx.update(awardEvents).set({ undoneAt: now }).where(eq(awardEvents.id, eventId));
+    await trimSurplusUnlocks(tx);
+    await bumpVersion(tx);
+  });
+}
+
+/**
+ * After an undo, a later unlock may have been counting the badge that just
+ * disappeared. Remove surplus unlocks — newest first — but only ones the child
+ * hasn't celebrated and the parent hasn't delivered. Seen rewards are kept.
+ */
+async function trimSurplusUnlocks(tx: Tx): Promise<void> {
+  const activeRewards = await tx.select().from(rewards).where(isNull(rewards.archivedAt));
+  const earned = await lifetimeAwards(tx);
+
+  for (const reward of activeRewards) {
+    const owed = unlocksOwed(countMatching(earned, targetOf(reward)), reward.requiredCount, reward.repeatable);
+    const existing = await tx
+      .select()
+      .from(rewardUnlocks)
+      .where(eq(rewardUnlocks.rewardId, reward.id))
+      .orderBy(desc(rewardUnlocks.sequenceNo));
+    let surplus = existing.length - owed;
+    for (const unlock of existing) {
+      if (surplus <= 0) break;
+      if (unlock.celebratedAt || unlock.deliveredAt) break;
+      await tx.delete(rewardUnlocks).where(eq(rewardUnlocks.id, unlock.id));
+      surplus--;
+    }
+  }
+}
+
+/** Every badge ever earned (not undone) — the numbers rewards are counted from. */
+export async function lifetimeAwards(db: Db | Tx): Promise<CountableAward[]> {
+  return db
+    .select({ badgeId: awards.badgeId, categoryId: badges.categoryId, level: badges.level })
+    .from(awards)
+    .innerJoin(badges, eq(awards.badgeId, badges.id))
+    .innerJoin(awardEvents, eq(awards.eventId, awardEvents.id))
+    .where(isNull(awardEvents.undoneAt));
 }
 
 export function targetOf(reward: typeof rewards.$inferSelect): RewardTarget {
