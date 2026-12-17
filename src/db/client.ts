@@ -54,8 +54,11 @@ async function connectLocalPglite(): Promise<Db> {
   const { PGlite } = await import("@electric-sql/pglite");
   const { drizzle } = await import("drizzle-orm/pglite");
   const { migrate } = await import("drizzle-orm/pglite/migrator");
-  // PGLITE_DIR lets the end-to-end tests run against their own throwaway database.
-  const dataDir = path.resolve(process.cwd(), process.env.PGLITE_DIR ?? path.join(".data", "pglite"));
+  // PGLITE_DB names a folder under .data, so the end-to-end tests get their own
+  // throwaway database. Kept to a plain name, and statically under .data so the
+  // build doesn't trace the whole project.
+  const requested = process.env.PGLITE_DB ?? "";
+  const dataDir = path.join(process.cwd(), ".data", /^[\w-]+$/.test(requested) ? requested : "pglite");
   mkdirSync(path.dirname(dataDir), { recursive: true }); // PGlite only creates the last folder
   const client = new PGlite(dataDir);
   const db = drizzle({ client, schema });

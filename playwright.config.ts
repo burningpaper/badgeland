@@ -29,7 +29,7 @@ export default defineConfig({
     timeout: 180_000,
     env: {
       BADGEWORLD_E2E: "1",
-      PGLITE_DIR: ".data/e2e-pglite",
+      PGLITE_DB: "e2e-pglite",
       // A fresh signing key per run: e2e cookies are throwaway.
       SESSION_SECRET: randomBytes(32).toString("hex"),
       ANTHROPIC_API_KEY: "",

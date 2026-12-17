@@ -36,6 +36,14 @@ export function CategoryList({ categories }: { categories: AdminCategory[] }) {
 
   return (
     <div className="flex flex-col gap-2.5">
+      {categories.length === 0 && (
+        <div className="rise rounded-[18px] border-2 border-dashed border-line px-4 py-3.5">
+          <p className="m-0 text-[17px] font-extrabold">Add your first category</p>
+          <p className="m-0 mt-1 text-[15px] font-semibold text-soft-ink">
+            Categories group badges, like Bedtime or Mornings. Each one gets its own Level 2 and Level 3 badges.
+          </p>
+        </div>
+      )}
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
         {categories.map((category) => (
           <CategoryRow key={`${category.id}:${category.name}:${category.colour}`} category={category} />

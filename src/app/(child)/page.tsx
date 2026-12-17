@@ -39,7 +39,9 @@ export default async function ProgressPage() {
           </div>
           <Panel className="rise flex flex-col gap-3 px-5 pt-[18px] pb-5 [animation-delay:250ms]">
             <h2 className="m-0 font-display text-[24px] font-extrabold">Latest badges</h2>
-            {latest.length === 0 && <p className="m-0 text-[16px] font-bold text-soft">Your newest badges will show up here.</p>}
+            {latest.length === 0 && (
+              <p className="m-0 text-[17px] font-bold text-soft">Your first badge is waiting to be earned!</p>
+            )}
             <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
               {latest.map((badge, i) => (
                 <li key={`${badge.badgeId}-${i}`} className="flex items-center gap-3.5">

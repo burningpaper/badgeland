@@ -64,6 +64,11 @@ describe("<CategoryList>", () => {
     );
   });
 
+  it("invites the first category when there are none", () => {
+    render(<CategoryList categories={[]} />);
+    expect(screen.getByText("Add your first category")).toBeTruthy();
+  });
+
   it("offers Save only once a category has changed", async () => {
     render(<CategoryList categories={[BEDTIME]} />);
     expect(screen.queryByRole("button", { name: "Save Bedtime" })).toBeNull();

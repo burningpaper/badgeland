@@ -85,3 +85,27 @@ We trust Claude, and we check anyway. Requests use structured outputs, so the re
 Failures are expected and kept calm. A refusal, a malformed reply, a busy API and a missing key each have their own kind and their own sentence ("Claude is busy right now. Try again in a moment."). Each is logged with what the parent asked for, so a bad prompt can be traced later. Server-side `fallbacks: "default"` lets the API retry a declined request on another model before we ever see a refusal.
 
 Live generation has not been tried yet: there is no API key in this environment. Every path up to the API call is tested with a fake client, and the "no key" path was checked in a real browser.
+
+## 2026-12-17 — Proven on an iPad, ready to deploy (Stage 10)
+
+The journeys that matter now run end to end in WebKit, the engine inside every iPad, in landscape and portrait:
+
+- a first-run setup and pairing
+- the fifth Bedtime badge rolling into a Level 2 and unlocking Movie night, through to the grown-up marking it delivered
+- undo before and after the child collects
+- a grown-up building a reward in admin and watching it unlock
+- passcode lockout
+- the collect moment with reduced motion switched on
+
+Each journey starts from a known world. The dev server holds PGlite's single connection, so the tests can't write to the database directly; instead a reset route loads one of three scenarios. That route answers 404 unless `BADGEWORLD_E2E=1` outside production, and it loads its own code only once past that check.
+
+One build warning taught a lesson. Letting an environment variable choose the local database folder made Turbopack trace the whole project into the server bundle, because it could no longer see which files a dynamic path might touch. The variable now names only a plain folder inside `.data`, which keeps the trace small and rules out path tricks.
+
+The polish pass:
+
+- Every page has one main landmark and a heading. The admin screens got visually hidden ones.
+- Contrast was measured against the colour tokens, not eyeballed. Two pairs fell short: Rocket-blue button text below large size, and pale placeholders. Both were fixed.
+- New empty states say what to do next ("Add your first category", "Your first badge is waiting to be earned!").
+- Error pages log the error's digest and offer Try again in the house style: a gentle night-sky "Oops! Something wobbled." for the child, and a calm "your badges and rewards are safe" for grown-ups.
+
+The kitchen-sink page is gone. The README now tells the whole story, from `npm install` to an iPad on the home screen.

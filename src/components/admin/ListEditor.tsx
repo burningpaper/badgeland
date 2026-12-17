@@ -29,6 +29,7 @@ export function ListEditor({ title, newLabel, groups, selectedId, editing, onSel
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   return (
     <main className={`grid min-h-0 grow items-start gap-5 ${className ?? "lg:grid-cols-[minmax(0,0.9fr)_minmax(0,2fr)]"}`}>
+      <h1 className="sr-only">Admin · {title}</h1>
       <EditorPanel className={editing ? "max-lg:hidden" : ""} aria-labelledby="admin-list-title">
         <div className="flex items-center justify-between gap-3">
           <PanelTitle id="admin-list-title">{title}</PanelTitle>

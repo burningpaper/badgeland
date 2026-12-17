@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { PlasticButton } from "@/components/ui/plastic";
 
 export const fieldClass =
-  "w-full min-h-12 rounded-[14px] border-2 border-line bg-white px-3.5 text-[17px] font-bold text-ink transition-colors placeholder:font-semibold placeholder:text-soft-ink/70 hover:border-[#AEB3D8] focus:border-select focus:outline-none disabled:cursor-not-allowed disabled:bg-well disabled:text-soft-ink";
+  "w-full min-h-12 rounded-[14px] border-2 border-line bg-white px-3.5 text-[17px] font-bold text-ink transition-colors placeholder:font-semibold placeholder:text-soft-ink hover:border-[#AEB3D8] focus:border-select focus:outline-none disabled:cursor-not-allowed disabled:bg-well disabled:text-soft-ink";
 export const labelClass = "text-[13px] font-extrabold text-soft-ink";
 export const wellClass = "flex flex-col gap-3 rounded-[18px] bg-well p-3.5";
 

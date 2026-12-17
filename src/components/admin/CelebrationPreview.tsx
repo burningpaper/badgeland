@@ -68,6 +68,7 @@ export function CelebrationPreview({
           <PlasticButton
             onDark
             tone="sunshine"
+            className="text-[19px]"
             onClick={() => {
               playSound(recipe.sound);
               setRun((n) => n + 1);
@@ -75,7 +76,7 @@ export function CelebrationPreview({
           >
             Play again
           </PlasticButton>
-          <PlasticButton ref={closeRef} onDark tone="rocket" onClick={onClose}>
+          <PlasticButton ref={closeRef} onDark tone="rocket" onClick={onClose} className="text-[19px]">
             Close
           </PlasticButton>
         </div>

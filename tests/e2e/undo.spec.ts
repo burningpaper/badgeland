@@ -4,6 +4,7 @@ import { award, moment, pairedChildIpad, resetTo, signInAsParent } from "./helpe
 test("an undone award never reaches the child; a collected one can't be undone", async ({ page, browser, viewport }) => {
   await resetTo(page.request, "demo");
   const child = await pairedChildIpad(browser, viewport);
+  await expect(child.getByText("Your first badge is waiting to be earned!")).toBeVisible();
   await signInAsParent(page);
 
   await award(page, "Kind words");

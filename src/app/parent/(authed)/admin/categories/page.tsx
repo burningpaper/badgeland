@@ -27,6 +27,7 @@ export default async function AdminCategoriesPage() {
 
   return (
     <main className="grid min-h-0 grow items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <h1 className="sr-only">Admin · Categories and levels</h1>
       <EditorPanel aria-labelledby="categories-title">
         <PanelTitle id="categories-title">Categories</PanelTitle>
         <p className="m-0 text-[16px] font-semibold text-soft-ink">
