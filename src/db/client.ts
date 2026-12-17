@@ -41,13 +41,24 @@ export function getDb(): Promise<Db> {
 async function connect(): Promise<Db> {
   const url = process.env.DATABASE_URL;
   if (url) {
-    const pool = new Pool({ connectionString: url });
-    return drizzleNeon({ client: pool, schema }) as unknown as Db;
+    return drizzleNeon({ client: createNeonPool(url), schema }) as unknown as Db;
   }
   if (process.env.NODE_ENV === "production") {
     throw new Error("DATABASE_URL is required in production");
   }
   return connectLocalPglite();
+}
+
+/**
+ * Neon suspends idle databases and Vercel freezes idle functions, so pooled
+ * connections do die while nobody is using them. The pool reports that as an
+ * "error" event, and an event nobody listens for crashes the process — so we
+ * listen, log, and let the next query open a fresh connection.
+ */
+export function createNeonPool(connectionString: string): Pool {
+  const pool = new Pool({ connectionString, idleTimeoutMillis: 30_000 });
+  pool.on("error", (error: Error) => console.error("[db] idle connection failed", error));
+  return pool;
 }
 
 async function connectLocalPglite(): Promise<Db> {

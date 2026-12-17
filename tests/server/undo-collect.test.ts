@@ -60,6 +60,12 @@ describe("undoEvent", () => {
     expect(await canUndo(db, a.eventId)).toEqual({ ok: false, reason: "consumed-by-later-event" });
     expect(await canUndo(db, b.eventId)).toEqual({ ok: true });
 
+    // Trying anyway is refused, and B's level-up is left exactly as it was.
+    const before = await db.select().from(awards).orderBy(awards.awardedAt);
+    await expect(undoEvent(db, a.eventId)).rejects.toMatchObject({ reason: "consumed-by-later-event" });
+    expect(await db.select().from(awards).orderBy(awards.awardedAt)).toEqual(before);
+    expect((await db.select().from(awardEvents).where(eq(awardEvents.id, a.eventId)))[0].undoneAt).toBeNull();
+
     await undoEvent(db, b.eventId);
     expect(await canUndo(db, a.eventId)).toEqual({ ok: true });
   });

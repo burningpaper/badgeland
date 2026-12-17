@@ -10,7 +10,7 @@
  * A household has at most a few thousand awards, so each query loads them
  * once and does the arithmetic in memory — simpler than clever SQL.
  */
-import { asc, eq, isNull } from "drizzle-orm";
+import { asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { ensureSettings, type Db } from "@/db/client";
 import {
   animations,
@@ -95,8 +95,19 @@ async function liveCategories(db: Db): Promise<Category[]> {
   return db.select().from(categories).where(isNull(categories.archivedAt)).orderBy(asc(categories.sortOrder), asc(categories.name));
 }
 
+/**
+ * Rewards the child can still work toward. A one-off reward the child has
+ * already celebrated is finished for good, even if a grown-up later raises
+ * its count — otherwise it would reappear as a goal that can never pay out.
+ */
 async function liveRewards(db: Db): Promise<Reward[]> {
-  return db.select().from(rewards).where(isNull(rewards.archivedAt)).orderBy(asc(rewards.sortOrder), asc(rewards.name));
+  const live = await db.select().from(rewards).where(isNull(rewards.archivedAt)).orderBy(asc(rewards.sortOrder), asc(rewards.name));
+  const celebrated = await db
+    .select({ rewardId: rewardUnlocks.rewardId })
+    .from(rewardUnlocks)
+    .where(isNotNull(rewardUnlocks.celebratedAt));
+  const finished = new Set(celebrated.map((u) => u.rewardId));
+  return live.filter((reward) => reward.repeatable || !finished.has(reward.id));
 }
 
 async function allBadges(db: Db) {

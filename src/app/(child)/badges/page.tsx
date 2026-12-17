@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requestDb } from "@/auth/guards";
+import { deviceDb } from "@/auth/guards";
 import { ensureSettings } from "@/db/client";
 import { categories as categoriesTable } from "@/db/schema";
 import { asc, isNull } from "drizzle-orm";
@@ -13,7 +13,7 @@ import { getChildBadges } from "@/server/queries/child";
 export const metadata: Metadata = { title: "My badges · Badgeworld" };
 
 export default async function MyBadgesPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
-  const db = await requestDb();
+  const db = await deviceDb();
   await ensureSettings(db);
   const { category } = await searchParams;
   const cats = await db

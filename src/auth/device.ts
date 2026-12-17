@@ -10,6 +10,7 @@ import type { Db } from "@/db/client";
 import { pairedDevices } from "@/db/schema";
 import { DEVICE_MAX_AGE_S, readToken, signToken } from "./session";
 
+const LAST_SEEN_EVERY_MS = 60 * 60_000;
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
 export async function pairDevice(
@@ -34,7 +35,10 @@ export async function verifyDevice(db: Db, token: string | undefined, now: Date 
     .from(pairedDevices)
     .where(and(eq(pairedDevices.id, payload.sub), isNull(pairedDevices.revokedAt)));
   if (!device || device.tokenHash !== sha256(token)) return false;
-  await db.update(pairedDevices).set({ lastSeenAt: now }).where(eq(pairedDevices.id, device.id));
+  // The iPad polls every few seconds; "last seen" only needs to be roughly right,
+  // and writing it each time would stop Neon from ever going to sleep.
+  const stale = !device.lastSeenAt || now.getTime() - device.lastSeenAt.getTime() >= LAST_SEEN_EVERY_MS;
+  if (stale) await db.update(pairedDevices).set({ lastSeenAt: now }).where(eq(pairedDevices.id, device.id));
   return true;
 }
 

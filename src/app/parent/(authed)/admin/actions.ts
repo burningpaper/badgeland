@@ -11,7 +11,7 @@ import { revokeDevice } from "@/auth/device";
 import { archiveBadge, saveBadge } from "@/server/admin/badges";
 import { archiveCategory, saveCategory, saveLevels } from "@/server/admin/categories";
 import { archiveReward, saveReward } from "@/server/admin/rewards";
-import { changePasscode } from "@/server/admin/settings";
+import { changePasscode, saveHousehold } from "@/server/admin/settings";
 import { saveGeneratedAnimation, setLevelCelebration } from "@/server/animations";
 import { ValidationError } from "@/server/errors";
 import type { ActionResult } from "@/server/action-result";
@@ -82,11 +82,18 @@ export async function archiveRewardAction(rewardId: string): Promise<ActionResul
   });
 }
 
-export async function changePasscodeAction(code: string, confirm: string): Promise<ActionResult> {
+export async function changePasscodeAction(current: string, code: string, confirm: string): Promise<ActionResult> {
   return asParent("change passcode", async () => {
     if (!/^\d{5}$/.test(code)) throw new ValidationError("The passcode is 5 digits.");
     if (code !== confirm) throw new ValidationError("Those two codes don't match. Try again.");
-    await changePasscode(await requestDb(), code);
+    await changePasscode(await requestDb(), current, code);
+    return {};
+  });
+}
+
+export async function saveHouseholdAction(input: unknown): Promise<ActionResult> {
+  return asParent("save household", async () => {
+    await saveHousehold(await requestDb(), input);
     return {};
   });
 }

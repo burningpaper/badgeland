@@ -10,6 +10,7 @@ vi.mock("@/app/parent/(authed)/admin/actions", () => ({
   archiveCategoryAction: vi.fn(async () => ({ ok: true })),
   saveLevelsAction: vi.fn(async () => ({ ok: true })),
   changePasscodeAction: vi.fn(async () => ({ ok: true })),
+  saveHouseholdAction: vi.fn(async () => ({ ok: true })),
   forgetDeviceAction: vi.fn(async () => ({ ok: true })),
 }));
 vi.mock("@/celebration/Celebration", () => ({
@@ -144,19 +145,38 @@ describe("<LevelsPanel> generation", () => {
 });
 
 describe("<HouseholdSettings>", () => {
+  // Passed in from the server so both renders list the same zones (Node and Safari know different sets).
+  const ZONES = ["America/New_York", "Europe/London"];
   const devices = [{ id: "88888888-8888-4888-8888-888888888888", label: "iPad", detail: "Paired 3 Dec" }];
 
-  it("changes the passcode once it is typed twice", async () => {
-    render(<HouseholdSettings devices={devices} />);
+  it("shows the child's name and timezone and saves changes to them", async () => {
+    render(<HouseholdSettings devices={devices} childName="Sam" timezone="Europe/London" timezones={ZONES} />);
+    const name = screen.getByLabelText("Child's name") as HTMLInputElement;
+    const zone = screen.getByLabelText("Timezone") as HTMLSelectElement;
+    expect(name.value).toBe("Sam");
+    expect(zone.value).toBe("Europe/London");
+    expect([...zone.options].map((o) => o.value)).toEqual(ZONES);
+    fireEvent.change(name, { target: { value: "Samuel" } });
+    fireEvent.change(zone, { target: { value: "America/New_York" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(actions.saveHouseholdAction).toHaveBeenCalledWith({ childName: "Samuel", timezone: "America/New_York" }),
+    );
+    expect((await screen.findByRole("status")).textContent).toMatch(/Saved/);
+  });
+
+  it("changes the passcode given the current one and the new one typed twice", async () => {
+    render(<HouseholdSettings devices={devices} childName="Sam" timezone="Europe/London" timezones={ZONES} />);
+    fireEvent.change(screen.getByLabelText("Current passcode"), { target: { value: "13579" } });
     fireEvent.change(screen.getByLabelText("New passcode"), { target: { value: "24680" } });
     fireEvent.change(screen.getByLabelText("Type it again"), { target: { value: "24680" } });
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
-    await waitFor(() => expect(actions.changePasscodeAction).toHaveBeenCalledWith("24680", "24680"));
+    await waitFor(() => expect(actions.changePasscodeAction).toHaveBeenCalledWith("13579", "24680", "24680"));
     expect((await screen.findByRole("status")).textContent).toMatch(/Passcode changed/);
   });
 
   it("asks before forgetting a paired device", async () => {
-    render(<HouseholdSettings devices={devices} />);
+    render(<HouseholdSettings devices={devices} childName="Sam" timezone="Europe/London" timezones={ZONES} />);
     fireEvent.click(screen.getByRole("button", { name: "Forget iPad" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes, forget it" }));
     await waitFor(() => expect(actions.forgetDeviceAction).toHaveBeenCalledWith(devices[0].id));

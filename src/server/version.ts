@@ -3,7 +3,7 @@
  * iPad polls it every few seconds; when it moves, the screen refreshes.
  */
 import { eq, sql } from "drizzle-orm";
-import { ensureSettings, type DbOrTx } from "@/db/client";
+import type { DbOrTx } from "@/db/client";
 import { settings } from "@/db/schema";
 
 export async function bumpVersion(db: DbOrTx): Promise<number> {
@@ -16,7 +16,8 @@ export async function bumpVersion(db: DbOrTx): Promise<number> {
   return row.version;
 }
 
+/** A plain read: it runs on every poll, so it must never write. */
 export async function getVersion(db: DbOrTx): Promise<number> {
-  const row = await ensureSettings(db);
-  return row.stateVersion;
+  const [row] = await db.select({ version: settings.stateVersion }).from(settings).where(eq(settings.id, 1));
+  return row?.version ?? 0;
 }

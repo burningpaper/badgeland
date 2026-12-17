@@ -52,6 +52,20 @@ describe("generateIcon", () => {
     expect(JSON.stringify(request.messages)).toContain("Ringed planet");
   });
 
+  it("gives up inside the route's time limit, with no hidden retries", async () => {
+    const svg = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="30"/></svg>';
+    const { client, create } = fakeClient(reply(JSON.stringify({ svg })));
+    await generateIcon(ICON_INPUT, client);
+    const options = create.mock.calls[0][1] as { timeout?: number; maxRetries?: number } | undefined;
+    expect(options?.maxRetries).toBe(0);
+    expect(options?.timeout).toBeLessThan(120_000);
+  });
+
+  it("reports a timeout as unavailable, so the grown-up is told to try again", async () => {
+    const { client } = fakeClient(new Anthropic.APIConnectionTimeoutError());
+    expect(await kindOf(generateIcon(ICON_INPUT, client))).toBe("unavailable");
+  });
+
   it("reports a refusal as refused", async () => {
     const { client } = fakeClient(reply("", "refusal"));
     expect(await kindOf(generateIcon(ICON_INPUT, client))).toBe("refused");

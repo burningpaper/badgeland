@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { ValidationError } from "@/server/errors";
 import { RecipeSchema } from "@/celebration/recipe";
+import { isKnownTimezone } from "@/domain/daily";
 
 const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/, { error: "Pick a colour." });
 const id = z.uuid({ error: "That item couldn't be found." });
@@ -100,6 +101,16 @@ export const GeneratedAnimationInput = z.object({
   name: z.string().trim().min(1, { error: "Give the celebration a name." }).max(40),
   prompt: z.string().trim().max(200),
   recipe: RecipeSchema,
+});
+
+/** The child's name (as setup trims it) and the household's timezone, which sets when each day starts. */
+export const HouseholdInput = z.object({
+  childName: z
+    .string({ error: "Tell us the name of the person collecting badges." })
+    .trim()
+    .min(1, { error: "Tell us the name of the person collecting badges." })
+    .transform((name) => name.slice(0, 30)),
+  timezone: z.string({ error: "Choose a timezone." }).refine(isKnownTimezone, { error: "That timezone isn't recognised." }),
 });
 
 export function parseInput<T extends z.ZodType>(schema: T, raw: unknown): z.infer<T> {

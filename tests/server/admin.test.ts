@@ -5,14 +5,16 @@ import { addReward, awardTimes, buildWorld, minute } from "../helpers/fixtures";
 import { archiveBadge, saveBadge } from "@/server/admin/badges";
 import { archiveCategory, saveCategory, saveLevels } from "@/server/admin/categories";
 import { archiveReward, saveReward } from "@/server/admin/rewards";
-import { changePasscode } from "@/server/admin/settings";
+import { changePasscode, saveHousehold } from "@/server/admin/settings";
+import { getVersion } from "@/server/version";
 import { installPrebuiltAnimations, saveGeneratedAnimation, setLevelCelebration } from "@/server/animations";
 import { getAdminBadges, getAdminCategories, getAdminRewards } from "@/server/queries/admin";
-import { getAwardScreen } from "@/server/queries/parent";
-import { getChildBadges, getPendingCelebrations } from "@/server/queries/child";
-import { collectAward } from "@/server/collect";
-import { attemptPasscode } from "@/auth/passcode";
-import { awards, badges, levelCelebrations, rewards, rewardUnlocks } from "@/db/schema";
+import { getAwardScreen, getRewardsAndLog } from "@/server/queries/parent";
+import { getChildBadges, getChildRewards, getPendingCelebrations } from "@/server/queries/child";
+import { celebrateUnlock, collectAward } from "@/server/collect";
+import { undoEvent } from "@/server/awards";
+import { attemptPasscode, setPasscode } from "@/auth/passcode";
+import { awards, badges, levelCelebrations, rewards, rewardUnlocks, settings } from "@/db/schema";
 import { ValidationError } from "@/server/errors";
 import { PREBUILT } from "@/celebration/prebuilt";
 import type { Db } from "@/db/client";
@@ -27,6 +29,17 @@ const badgeInput = (categoryId: string, extra: Record<string, unknown> = {}) => 
   animationId: null,
   kind: "daily",
   dailyLimit: 1,
+  ...extra,
+});
+
+const rewardInput = (target: unknown, extra: Record<string, unknown> = {}) => ({
+  name: "Sticker",
+  description: "A shiny sticker.",
+  iconSvg: null,
+  iconPrompt: null,
+  requiredCount: 3,
+  repeatable: false,
+  target,
   ...extra,
 });
 
@@ -99,6 +112,16 @@ describe("saveBadge", () => {
     expect((await db.select().from(badges).where(eq(badges.id, id)))[0].name).toBe("Renamed");
   });
 
+  it("frees a badge's level again once its only award has been undone", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    const id = await saveBadge(db, badgeInput(world.categoryId, { kind: "perennial", dailyLimit: null }));
+    const [{ eventId }] = await awardTimes(db, id, 1);
+    await undoEvent(db, eventId);
+    await saveBadge(db, badgeInput(world.categoryId, { id, kind: "perennial", dailyLimit: null, level: 2 }));
+    expect((await db.select().from(badges).where(eq(badges.id, id)))[0].level).toBe(2);
+  });
+
   it("lets a level-up badge be restyled but not moved, re-levelled or archived", async () => {
     const db = await createTestDb();
     const world = await buildWorld(db);
@@ -128,6 +151,19 @@ describe("archiving", () => {
     expect((await getAdminBadges(db)).badges.map((b) => b.id)).not.toContain(world.tidy);
     expect((await getAwardScreen(db, minute(30))).badges.map((b) => b.id)).not.toContain(world.tidy);
     expect((await getChildBadges(db)).find((b) => b.id === world.tidy)).toMatchObject({ times: 1, locked: false });
+  });
+
+  it("archives rewards that need that exact badge, and leaves category rewards alone", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    const forTidy = await addReward(db, { target: { type: "badge", badgeId: world.tidy }, requiredCount: 3 });
+    const forCategory = await addReward(db, { target: { type: "category", categoryId: world.categoryId, level: null }, requiredCount: 5 });
+    await archiveBadge(db, world.tidy);
+
+    const archived = async (rewardId: string) =>
+      (await db.select().from(rewards).where(eq(rewards.id, rewardId)))[0].archivedAt !== null;
+    expect(await archived(forTidy)).toBe(true);
+    expect(await archived(forCategory)).toBe(false);
   });
 
   it("archives a category's badges and rewards with it, keeping what was earned", async () => {
@@ -196,17 +232,6 @@ describe("categories and levels", () => {
 });
 
 describe("saveReward", () => {
-  const rewardInput = (target: unknown, extra: Record<string, unknown> = {}) => ({
-    name: "Sticker",
-    description: "A shiny sticker.",
-    iconSvg: null,
-    iconPrompt: null,
-    requiredCount: 3,
-    repeatable: false,
-    target,
-    ...extra,
-  });
-
   it("sanitises a reward's icon before saving it", async () => {
     const db = await createTestDb();
     const world = await buildWorld(db);
@@ -266,12 +291,60 @@ describe("saveReward", () => {
   });
 });
 
+describe("an unlocked one-off reward whose count is raised", () => {
+  it("stays finished instead of reappearing as a goal for the child or the grown-ups", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db, { l1ToL2: null });
+    const id = await saveReward(db, rewardInput({ type: "badge", badgeId: world.tidy }, { requiredCount: 2 }));
+    await awardTimes(db, world.tidy, 2);
+    await collectAll(db);
+    for (const item of await getPendingCelebrations(db)) if (item.kind === "reward") await celebrateUnlock(db, item.unlockId);
+    await saveReward(db, rewardInput({ type: "badge", badgeId: world.tidy }, { id, requiredCount: 5 }));
+
+    expect((await getChildRewards(db)).toward.map((r) => r.rewardId)).not.toContain(id);
+    expect((await getRewardsAndLog(db)).comingUp.map((r) => r.rewardId)).not.toContain(id);
+  });
+});
+
 describe("changePasscode", () => {
-  it("replaces the code and refuses anything but five digits", async () => {
+  it("replaces the code when given the current one, and refuses anything but five digits", async () => {
     const db = await createTestDb();
     await buildWorld(db);
-    await changePasscode(db, "11223");
+    await setPasscode(db, "13579");
+    await changePasscode(db, "13579", "11223");
     expect(await attemptPasscode(db, "11223")).toEqual({ ok: true });
-    await expect(changePasscode(db, "123")).rejects.toThrow(ValidationError);
+    await expect(changePasscode(db, "11223", "123")).rejects.toThrow(ValidationError);
+  });
+
+  it("refuses without the current code, and counts the guess toward the lockout", async () => {
+    const db = await createTestDb();
+    await buildWorld(db);
+    await setPasscode(db, "13579");
+    await expect(changePasscode(db, "00000", "11223")).rejects.toThrow(
+      new ValidationError("That isn't the current passcode."),
+    );
+    expect(await attemptPasscode(db, "13579")).toEqual({ ok: true });
+    expect(await attemptPasscode(db, "11223")).toMatchObject({ ok: false });
+    expect((await db.select().from(settings))[0].failedAttempts).toBe(1);
+  });
+});
+
+describe("saveHousehold", () => {
+  it("renames the child and moves the household to a new timezone", async () => {
+    const db = await createTestDb();
+    await buildWorld(db);
+    const before = await getVersion(db);
+    await saveHousehold(db, { childName: "  Samuel  ", timezone: "America/New_York" });
+    expect((await db.select().from(settings))[0]).toMatchObject({ childName: "Samuel", timezone: "America/New_York" });
+    expect(await getVersion(db)).toBeGreaterThan(before);
+  });
+
+  it("refuses an empty name or an unknown timezone, changing nothing", async () => {
+    const db = await createTestDb();
+    await buildWorld(db);
+    await expect(saveHousehold(db, { childName: "   ", timezone: "Europe/London" })).rejects.toThrow(ValidationError);
+    await expect(saveHousehold(db, { childName: "Sam", timezone: "Mars/Olympus" })).rejects.toThrow(ValidationError);
+    await expect(saveHousehold(db, { childName: "Sam" })).rejects.toThrow(ValidationError);
+    expect((await db.select().from(settings))[0]).toMatchObject({ childName: "Sam", timezone: "Europe/London" });
   });
 });

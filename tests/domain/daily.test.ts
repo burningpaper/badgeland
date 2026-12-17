@@ -23,6 +23,12 @@ describe("localDayRange", () => {
     expect(range.end.toISOString()).toBe("2026-12-18T13:00:00.000Z");
   });
 
+  it("makes the fall-back day 25 hours long", () => {
+    const range = localDayRange(new Date("2026-10-25T12:00:00Z"), LONDON);
+    expect(range.start.toISOString()).toBe("2026-10-24T23:00:00.000Z"); // midnight BST
+    expect(range.end.toISOString()).toBe("2026-10-26T00:00:00.000Z"); // midnight GMT
+  });
+
   it("makes the spring-forward day 23 hours long", () => {
     const range = localDayRange(new Date("2027-03-28T12:00:00Z"), LONDON);
     expect(range.end.getTime() - range.start.getTime()).toBe(23 * HOUR);

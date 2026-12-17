@@ -13,7 +13,7 @@ Everything else in the app exists to make that moment reliable, and to make it e
 It's one Next.js app with two front doors.
 
 - **The child's iPad** (`/`, `/badges`, `/rewards`): a night-sky world showing progress, the badge collection and rewards. The iPad is *paired* once with the grown-up passcode and stays paired. It never sees anything until it has been collected, so nothing on screen changes behind the child's back.
-- **The grown-up view** (`/parent`, behind a 5-digit passcode): award badges, undo mistakes, see rewards that are due, and mark them delivered. The **Admin tool** inside it is where badges, categories, level-up counts, rewards, the passcode and paired iPads are managed. It locks itself after 15 quiet minutes, because iPads get handed back to children.
+- **The grown-up view** (`/parent`, behind a 5-digit passcode): award badges, undo mistakes, see rewards that are due, and mark them delivered. The **Admin tool** inside it is where badges, categories, level-up counts, rewards, the child's name and timezone, the passcode and paired iPads are managed. It locks itself after 15 quiet minutes, because iPads get handed back to children.
 
 The pieces behind those doors:
 
@@ -118,4 +118,4 @@ Icon and celebration generation can take up to a minute. The generate routes all
 DATABASE_URL="postgres://…" npm run reset-passcode
 ```
 
-This clears the code and any lockout. The next visit shows the setup screen so you can choose a new one. Badges, rewards and paired iPads are untouched. Run it only when you can open the site straight away: until a new code is set, whoever visits first chooses it.
+This clears the code and any lockout. (The lockout after repeated wrong codes is shared by every keypad in the house, so a child mashing the pairing screen can lock the grown-ups out for a while too; this also clears it.) The next visit shows the setup screen so you can choose a new one. Badges, rewards and paired iPads are untouched. Run it only when you can open the site straight away: until a new code is set, whoever visits first chooses it.

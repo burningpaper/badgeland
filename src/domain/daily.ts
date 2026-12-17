@@ -24,3 +24,13 @@ export function dailyStatus(
   if (todayCount >= dailyLimit) return { label: "Daily · earned today", disabled: true };
   return { label: `Daily · ${todayCount} of ${dailyLimit} today`, disabled: false };
 }
+
+/** True for any IANA timezone this runtime knows, e.g. "Europe/London". */
+export function isKnownTimezone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}

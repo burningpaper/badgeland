@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { createTestDb } from "../helpers/test-db";
 import { seedDemo } from "@/db/seed";
-import { badges, categories, rewards } from "@/db/schema";
+import { badges, categories, rewards, settings } from "@/db/schema";
 import { bumpVersion, getVersion } from "@/server/version";
 import { SEED_ICONS } from "@/components/badge/icons";
 
@@ -50,5 +50,13 @@ describe("state version", () => {
     expect(await bumpVersion(db)).toBe(1);
     expect(await bumpVersion(db)).toBe(2);
     expect(await getVersion(db)).toBe(2);
+  });
+});
+
+describe("getVersion", () => {
+  it("only reads: it answers 0 before setup without creating the settings row", async () => {
+    const db = await createTestDb();
+    expect(await getVersion(db)).toBe(0);
+    expect(await db.select().from(settings)).toEqual([]);
   });
 });

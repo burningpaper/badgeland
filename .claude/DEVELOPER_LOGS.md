@@ -109,3 +109,22 @@ The polish pass:
 - Error pages log the error's digest and offer Try again in the house style: a gentle night-sky "Oops! Something wobbled." for the child, and a calm "your badges and rewards are safe" for grown-ups.
 
 The kitchen-sink page is gone. The README now tells the whole story, from `npm install` to an iPad on the home screen.
+
+## 2026-12-17 — A second pair of eyes (final review)
+
+A fresh reviewer read the whole branch cold. It found no data-corrupting bugs. The award engine's row lock and the undo rules held up. It did find ten things a real family would trip over. All ten are now fixed, each with a failing test first.
+
+The most important was a Next.js subtlety. Layouts don't re-run when you navigate within the app, so the signed-in check in the grown-up layout could be skipped. Picture an iPad asleep on the grown-up screen. The session expires, the child wakes it and taps "Rewards and log", and the page renders anyway. Every protected page now gets its database handle through `parentDb()` or `deviceDb()`, which check access first. A structural test fails if a page ever reaches for the database without one.
+
+The rest, in short:
+
+- **Settings.** The child's name and the household timezone can now be changed in admin. Setup had guessed the timezone from whichever browser ran it, and it decides when each day starts.
+- **Passcode change.** It now asks for the current code, so a child on an unlocked screen can't lock the grown-ups out.
+- **Neon connections.** The pool now has an error listener. Without one, a connection dropped by Neon's auto-suspend would have crashed the server.
+- **Polling.** Each poll is now two plain reads. "Last seen" is written at most hourly, and the version check no longer upserts.
+- **Archiving.** Archiving a badge also archives rewards that need exactly that badge. Otherwise the child would stare at a goal that can never pay out.
+- **Finished rewards.** A one-off reward that has already unlocked stays finished, even if its count is later raised.
+- **Undo.** Undoing a mis-tapped award now frees the badge's level and category for editing again.
+- **Generation timeout.** Claude calls give up after 100 seconds with no retries. A slow reply now gets the friendly "try again" instead of a bare platform timeout.
+
+Checking those fixes on an iPad-sized WebKit screen turned up a bug no unit test could. The timezone list differed between Node and Safari, so React threw away the server's HTML and rebuilt the form. The list now comes from the server. Safari also drew every dropdown shorter than the fields beside it, so they now get our own chevron.

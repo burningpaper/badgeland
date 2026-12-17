@@ -5,9 +5,9 @@
  * nothing is ever deleted — archived badges vanish from admin and the award
  * screen but stay in the child's collection.
  */
-import { and, count, eq, max } from "drizzle-orm";
+import { and, count, eq, isNull, max } from "drizzle-orm";
 import type { Db, DbOrTx } from "@/db/client";
-import { animations, awards, badges, categories } from "@/db/schema";
+import { animations, awardEvents, awards, badges, categories, rewards } from "@/db/schema";
 import { ValidationError } from "@/server/errors";
 import { safeIcon } from "./icon";
 import { bumpVersion } from "@/server/version";
@@ -80,7 +80,11 @@ export async function saveBadge(db: Db, raw: unknown): Promise<string> {
 }
 
 async function timesAwarded(tx: DbOrTx, badgeId: string): Promise<number> {
-  const [{ n }] = await tx.select({ n: count() }).from(awards).where(eq(awards.badgeId, badgeId));
+  const [{ n }] = await tx
+    .select({ n: count() })
+    .from(awards)
+    .innerJoin(awardEvents, eq(awards.eventId, awardEvents.id))
+    .where(and(eq(awards.badgeId, badgeId), isNull(awardEvents.undoneAt)));
   return Number(n);
 }
 
@@ -93,6 +97,11 @@ export async function archiveBadge(db: Db, badgeId: string, now: Date = new Date
     }
     if (badge.archivedAt) return;
     await tx.update(badges).set({ archivedAt: now }).where(eq(badges.id, badgeId));
+    // A reward that needs this exact badge could never be reached again.
+    await tx
+      .update(rewards)
+      .set({ archivedAt: now })
+      .where(and(eq(rewards.targetBadgeId, badgeId), isNull(rewards.archivedAt)));
     await bumpVersion(tx);
   });
 }

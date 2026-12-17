@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requestDb } from "@/auth/guards";
+import { deviceDb } from "@/auth/guards";
 import { Badge } from "@/components/badge/Badge";
 import { SEED_ICONS } from "@/components/badge/icons";
 import { ChildTitle, EmptyNote, SectionLabel, TICK_ICON } from "@/components/child/bits";
@@ -16,7 +16,7 @@ function gotItWhen(when: string): string {
 }
 
 export default async function RewardsPage() {
-  const { toward, earned } = await getChildRewards(await requestDb());
+  const { toward, earned } = await getChildRewards(await deviceDb());
 
   return (
     <main className="flex grow flex-col gap-[18px]">

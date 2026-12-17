@@ -55,6 +55,18 @@ describe("device pairing", () => {
     expect(row.tokenHash).not.toContain(token);
   });
 
+  it("only rewrites 'last seen' once an hour, so polling doesn't keep the database busy", async () => {
+    const db = await createTestDb();
+    const { deviceId, token } = await pairDevice(db, "Family iPad", t0);
+    const seen = async () => (await db.select().from(pairedDevices).where(eq(pairedDevices.id, deviceId)))[0].lastSeenAt;
+    await verifyDevice(db, token, t0);
+    await verifyDevice(db, token, new Date(t0.getTime() + 59 * 60_000));
+    expect(await seen()).toEqual(t0);
+    const later = new Date(t0.getTime() + 61 * 60_000);
+    await verifyDevice(db, token, later);
+    expect(await seen()).toEqual(later);
+  });
+
   it("stops working once the device is forgotten", async () => {
     const db = await createTestDb();
     const { deviceId, token } = await pairDevice(db, "Family iPad");

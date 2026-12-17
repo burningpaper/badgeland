@@ -51,6 +51,20 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/*
+ * Safari draws native dropdowns at its own fixed height, ignoring min-height,
+ * so they sat shorter than the text fields beside them. Draw our own chevron.
+ */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23555b85' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 0.8rem;
+}
+
 :focus-visible {
   outline: 3px solid var(--color-select);
   outline-offset: 3px;

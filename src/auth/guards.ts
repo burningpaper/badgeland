@@ -49,3 +49,19 @@ export async function requireDevice(): Promise<void> {
   await requireSetUp();
   if (!(await isPairedDevice())) redirect("/pair");
 }
+
+/**
+ * The database for a grown-up page, after checking the grown-up is signed in.
+ * Pages use this rather than trusting their layout: layouts don't re-run on
+ * client navigation, so an expired session could otherwise keep reading.
+ */
+export async function parentDb(): Promise<Db> {
+  await requireParent();
+  return requestDb();
+}
+
+/** The database for a child page, after checking this iPad is still paired. */
+export async function deviceDb(): Promise<Db> {
+  await requireDevice();
+  return requestDb();
+}

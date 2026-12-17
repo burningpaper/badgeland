@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requestDb } from "@/auth/guards";
+import { parentDb } from "@/auth/guards";
 import { ensureSettings } from "@/db/client";
 import { Badge } from "@/components/badge/Badge";
 import { SEED_ICONS } from "@/components/badge/icons";
@@ -12,7 +12,7 @@ import { getRewardsAndLog, type LogRow, type UnlockView } from "@/server/queries
 export const metadata: Metadata = { title: "Rewards and log · Badgeworld" };
 
 export default async function RewardsAndLogPage() {
-  const db = await requestDb();
+  const db = await parentDb();
   const { timezone } = await ensureSettings(db);
   const { due, delivered, comingUp, log } = await getRewardsAndLog(db);
   const now = new Date();

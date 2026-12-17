@@ -7,6 +7,7 @@
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { settings } from "@/db/schema";
+import { isKnownTimezone } from "@/domain/daily";
 import { attemptPasscode, hasPasscode, isValidPasscode, setPasscode, type PasscodeAttempt } from "./passcode";
 import { signParentSession } from "./session";
 import { installPrebuiltAnimations } from "@/server/animations";
@@ -23,15 +24,6 @@ function attemptFailure(result: Exclude<PasscodeAttempt, { ok: true }>, now: Dat
   if (result.reason === "not-set") return { ok: false, message: "Badgeworld isn't set up yet." };
   if (result.lockedUntil) return { ok: false, message: lockMessage(result.lockedUntil, now) };
   return { ok: false, message: "That's not it. Try again." };
-}
-
-function isKnownTimezone(timeZone: string): boolean {
-  try {
-    new Intl.DateTimeFormat("en-GB", { timeZone });
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 export async function completeSetup(

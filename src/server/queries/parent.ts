@@ -248,7 +248,10 @@ async function unlockViews(db: Db, names: NameLookups, deliveredOnes: boolean): 
 async function comingUp(db: Db, names: NameLookups): Promise<ComingUp[]> {
   const lifetime = await lifetimeAwards(db);
   const liveRewards = await db.select().from(rewards).where(isNull(rewards.archivedAt)).orderBy(rewards.name);
+  // A one-off that has unlocked is finished, even if its count was raised afterwards.
+  const unlocked = new Set((await db.select({ rewardId: rewardUnlocks.rewardId }).from(rewardUnlocks)).map((u) => u.rewardId));
   return liveRewards
+    .filter((reward) => reward.repeatable || !unlocked.has(reward.id))
     .map((reward) => ({ reward, progress: rewardProgress(countMatching(lifetime, targetOf(reward)), reward.requiredCount, reward.repeatable) }))
     .filter(({ progress }) => !progress.complete)
     .sort((a, b) => b.progress.current / b.progress.required - a.progress.current / a.progress.required)

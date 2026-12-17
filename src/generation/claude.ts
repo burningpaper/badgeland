@@ -63,6 +63,13 @@ const RECIPE_FORMAT = {
   additionalProperties: false,
 };
 
+/**
+ * The generate routes may run for 120 s. Without this the SDK would wait up
+ * to ten minutes and retry twice, so a slow reply would outlive the function
+ * and the grown-up would get a bare timeout page instead of "try again".
+ */
+const REQUEST_OPTIONS = { timeout: 100_000, maxRetries: 0 };
+
 function defaultClient(): Anthropic {
   if (!process.env.ANTHROPIC_API_KEY) {
     throw new GenerationError("not-configured", "ANTHROPIC_API_KEY is not set.");
@@ -79,16 +86,19 @@ async function askForJson(
 ): Promise<unknown> {
   let response;
   try {
-    response = await client.beta.messages.create({
-      model: MODEL,
-      max_tokens: MAX_TOKENS,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      thinking: { type: "adaptive" },
-      output_config: { format: { type: "json_schema", schema } },
-      system,
-      messages: [{ role: "user", content: request }],
-    });
+    response = await client.beta.messages.create(
+      {
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        thinking: { type: "adaptive" },
+        output_config: { format: { type: "json_schema", schema } },
+        system,
+        messages: [{ role: "user", content: request }],
+      },
+      REQUEST_OPTIONS,
+    );
   } catch (error) {
     throw fromApiError(error);
   }

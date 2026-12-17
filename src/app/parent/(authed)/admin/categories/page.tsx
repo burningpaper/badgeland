@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requestDb } from "@/auth/guards";
+import { parentDb } from "@/auth/guards";
 import { ensureSettings } from "@/db/client";
 import { dayLabel } from "@/domain/when";
 import { getAdminCategories } from "@/server/queries/admin";
@@ -10,8 +10,14 @@ import { EditorPanel, PanelTitle } from "@/components/admin/ui";
 
 export const metadata: Metadata = { title: "Admin · Categories and levels · Badgeworld" };
 
+/** Every timezone the server knows, keeping the household's own even if it isn't listed. */
+function timezoneChoices(current: string): string[] {
+  const known = Intl.supportedValuesOf("timeZone");
+  return known.includes(current) ? known : [current, ...known];
+}
+
 export default async function AdminCategoriesPage() {
-  const db = await requestDb();
+  const db = await parentDb();
   const now = new Date();
   const [data, settings] = await Promise.all([getAdminCategories(db, now), ensureSettings(db)]);
   const devices: DeviceView[] = data.devices.map((d) => ({
@@ -34,7 +40,12 @@ export default async function AdminCategoriesPage() {
           Every badge belongs to one category. Rewards count badges within a category.
         </p>
         <CategoryList categories={data.categories} />
-        <HouseholdSettings devices={devices} />
+        <HouseholdSettings
+          devices={devices}
+          childName={settings.childName}
+          timezone={settings.timezone}
+          timezones={timezoneChoices(settings.timezone)}
+        />
       </EditorPanel>
       <EditorPanel aria-labelledby="levels-title">
         <PanelTitle id="levels-title">Levels</PanelTitle>
