@@ -253,6 +253,7 @@ describe("saveReward", () => {
     expect(rows.find((r) => r.id === b)).toMatchObject({ targetType: "category", levelFilter: 2 });
     const { rewards: listed } = await getAdminRewards(db);
     expect(listed.map((r) => r.summary)).toEqual(["3 Teeth badges · once", "3 Level 2 badges in Chores · once"]);
+    expect(listed[0].counting).toMatch(/^Counting badges earned since /);
   });
 
   it.each([
@@ -280,7 +281,7 @@ describe("saveReward", () => {
   it("unlocks straight away when the requirement is lowered, and never takes an unlock back", async () => {
     const db = await createTestDb();
     const world = await buildWorld(db, { l1ToL2: null });
-    const id = await saveReward(db, rewardInput({ type: "badge", badgeId: world.tidy }, { requiredCount: 5 }));
+    const id = await saveReward(db, rewardInput({ type: "badge", badgeId: world.tidy }, { requiredCount: 5 }), minute(-1));
     await awardTimes(db, world.tidy, 2);
     await saveReward(db, rewardInput({ type: "badge", badgeId: world.tidy }, { id, requiredCount: 2 }));
     expect(await db.select().from(rewardUnlocks).where(eq(rewardUnlocks.rewardId, id))).toHaveLength(1);
@@ -291,11 +292,32 @@ describe("saveReward", () => {
   });
 });
 
+describe("a reward added after badges were already earned", () => {
+  it("counts only badges earned from when it was added, and editing it doesn't move that start", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db, { l1ToL2: null });
+    await awardTimes(db, world.tidy, 3, 0); // minutes 0-2: before the reward exists
+    const id = await saveReward(db, rewardInput({ type: "badge", badgeId: world.tidy }, { requiredCount: 3 }), minute(10));
+    const unlocks = async () => db.select().from(rewardUnlocks).where(eq(rewardUnlocks.rewardId, id));
+    expect(await unlocks()).toHaveLength(0);
+
+    await collectAll(db);
+    expect((await getChildRewards(db)).toward.find((r) => r.rewardId === id)).toMatchObject({ current: 0, required: 3 });
+    expect((await getRewardsAndLog(db)).comingUp.find((r) => r.rewardId === id)).toMatchObject({ count: 0 });
+
+    await awardTimes(db, world.tidy, 2, 20);
+    await saveReward(db, rewardInput({ type: "badge", badgeId: world.tidy }, { id, requiredCount: 3, name: "Renamed" }), minute(30));
+    expect(await unlocks()).toHaveLength(0); // 2 since it was added, not 5
+    await awardTimes(db, world.tidy, 1, 40);
+    expect(await unlocks()).toHaveLength(1);
+  });
+});
+
 describe("an unlocked one-off reward whose count is raised", () => {
   it("stays finished instead of reappearing as a goal for the child or the grown-ups", async () => {
     const db = await createTestDb();
     const world = await buildWorld(db, { l1ToL2: null });
-    const id = await saveReward(db, rewardInput({ type: "badge", badgeId: world.tidy }, { requiredCount: 2 }));
+    const id = await saveReward(db, rewardInput({ type: "badge", badgeId: world.tidy }, { requiredCount: 2 }), minute(-1));
     await awardTimes(db, world.tidy, 2);
     await collectAll(db);
     for (const item of await getPendingCelebrations(db)) if (item.kind === "reward") await celebrateUnlock(db, item.unlockId);

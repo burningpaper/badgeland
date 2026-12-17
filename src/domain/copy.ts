@@ -1,4 +1,5 @@
 /** Small pieces of interface copy that depend on the numbers. */
+import { dayLabel } from "./when";
 
 export function ordinal(n: number): string {
   const lastTwo = n % 100;
@@ -61,3 +62,14 @@ export function levelForecast(categoryName: string, perDay: number, l1ToL2: numb
   const toL3 = roughDuration(Math.ceil((l1ToL2 * l2ToL3) / perDay));
   return `At about ${pace}, the first Level 2 lands in ${toL2} and the first Level 3 in ${toL3}.`;
 }
+
+/** Under "Unlocks when…" for a reward that hasn't been saved yet. */
+export const NEW_REWARD_COUNTING = "Only badges earned from now on count toward it.";
+
+/** Which badges an existing reward counts, from the moment it was added. */
+export function rewardCounting(countsFrom: Date, now: Date, timeZone: string): string {
+  if (countsFrom.getTime() === 0) return "Every badge earned counts toward it."; // made before this rule existed
+  const day = dayLabel(countsFrom, now, timeZone);
+  return day === "today" ? "Counting badges earned since it was added today." : `Counting badges earned since ${day}.`;
+}
+

@@ -3,7 +3,8 @@
  * entirely: admin is for what exists now; history lives in the log.
  */
 import { and, asc, count, eq, gte, isNull } from "drizzle-orm";
-import type { Db } from "@/db/client";
+import { ensureSettings, type Db } from "@/db/client";
+import { rewardCounting } from "@/domain/copy";
 import { animations, awardEvents, awards, badges, categories, levelCelebrations, rewards } from "@/db/schema";
 import { listDevices } from "@/auth/device";
 import type { Level, RewardTarget } from "@/domain/types";
@@ -171,9 +172,12 @@ export type AdminReward = {
   repeatable: boolean;
   target: RewardTarget;
   summary: string;
+  /** Which badges it counts: "Counting badges earned since 1 Dec." */
+  counting: string;
 };
 
-export async function getAdminRewards(db: Db) {
+export async function getAdminRewards(db: Db, now: Date = new Date()) {
+  const { timezone } = await ensureSettings(db);
   const cats = await liveCategoryOptions(db);
   const badgeRows = await db
     .select({ id: badges.id, name: badges.name, categoryId: badges.categoryId, level: badges.level, isRollup: badges.isRollup })
@@ -202,6 +206,7 @@ export async function getAdminRewards(db: Db) {
       repeatable: r.repeatable,
       target,
       summary: rewardSummary(r.requiredCount, r.repeatable, target, badgeOptions, cats),
+      counting: rewardCounting(r.countsFrom, now, timezone),
     };
   });
   return { rewards: list, categories: cats, badges: badgeOptions };

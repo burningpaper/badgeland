@@ -1,12 +1,14 @@
 /**
- * Reward maths. Rewards count every badge ever earned that matches them —
- * including automatic level-ups and badges later used up by a level-up — so the
- * child's progress toward a reward only ever moves forward.
+ * Reward maths. A reward counts every matching badge earned since it was
+ * added — including automatic level-ups and badges later used up by a
+ * level-up — so the child's progress toward a reward only ever moves forward.
+ * Badges from before the reward existed don't count: a new reward starts at 0.
  */
 import type { CountableAward, RewardTarget } from "./types";
 
-export function countMatching(awards: CountableAward[], target: RewardTarget): number {
-  return awards.filter((award) => matches(award, target)).length;
+/** How many of these awards count toward a reward with this target, added at `countsFrom`. */
+export function countMatching(awards: CountableAward[], target: RewardTarget, countsFrom: Date): number {
+  return awards.filter((award) => award.awardedAt >= countsFrom && matches(award, target)).length;
 }
 
 function matches(award: CountableAward, target: RewardTarget): boolean {

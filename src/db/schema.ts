@@ -156,6 +156,8 @@ export const rewards = pgTable(
     levelFilter: smallint("level_filter").$type<Level>(),
     requiredCount: integer("required_count").notNull(),
     repeatable: boolean("repeatable").notNull().default(false),
+    /** Only badges earned from this moment count toward the reward: set when it's created, kept on edits. */
+    countsFrom: timestamp("counts_from", { withTimezone: true }).notNull().defaultNow(),
     sortOrder: integer("sort_order").notNull().default(0),
     archivedAt: archivedAt(),
   },

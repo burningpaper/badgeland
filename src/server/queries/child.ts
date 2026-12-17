@@ -87,7 +87,12 @@ function childView(all: AwardRow[]) {
       const consumer = a.consumedByAwardId ? byId.get(a.consumedByAwardId) : undefined;
       return !consumer || consumer.collectedAt === null;
     }).length;
-  const countable: CountableAward[] = collected.map((a) => ({ badgeId: a.badgeId, categoryId: a.categoryId, level: a.level }));
+  const countable: CountableAward[] = collected.map((a) => ({
+    badgeId: a.badgeId,
+    categoryId: a.categoryId,
+    level: a.level,
+    awardedAt: a.awardedAt,
+  }));
   return { collected, countable, waiting };
 }
 
@@ -220,7 +225,7 @@ function nextRewardFor(
 }
 
 function progressOf(reward: Reward, countable: CountableAward[]): RewardProgress {
-  return rewardProgress(countMatching(countable, targetOf(reward)), reward.requiredCount, reward.repeatable);
+  return rewardProgress(countMatching(countable, targetOf(reward), reward.countsFrom), reward.requiredCount, reward.repeatable);
 }
 
 // ---------- My badges ----------

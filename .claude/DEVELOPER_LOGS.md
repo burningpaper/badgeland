@@ -128,3 +128,19 @@ The rest, in short:
 - **Generation timeout.** Claude calls give up after 100 seconds with no retries. A slow reply now gets the friendly "try again" instead of a bare platform timeout.
 
 Checking those fixes on an iPad-sized WebKit screen turned up a bug no unit test could. The timezone list differed between Node and Safari, so React threw away the server's HTML and rebuilt the form. The list now comes from the server. Safari also drew every dropdown shorter than the fields beside it, so they now get our own chevron.
+
+## 2026-12-17 — New rewards start at zero
+
+The final review raised a question only the family could answer. Say Sam already has twenty Bedtime badges, and a grown-up adds "Park trip for 5 Bedtime badges". Should it unlock on the spot, maybe four times over? The answer was no: a reward counts badges from when it's added.
+
+Each reward now carries a `counts_from` moment, set when it's created and kept when it's edited. Renaming a reward or tweaking its count doesn't wipe the progress the child can already see. The domain rule is one comparison inside `countMatching`, and its new third argument is required. That made the type checker walk me to all six places that count rewards, so none could be missed:
+- creating unlocks
+- trimming unlocks after an undo
+- the child's progress bars
+- the child's "next reward" line
+- the grown-up's "Coming up" list
+- the "this award will unlock…" forecast
+
+The migration needed one careful line. A plain `DEFAULT now()` would have reset every existing reward to zero, sending progress bars backwards, which is the one thing Badgeworld promises never happens. So rewards that existed before this change are backfilled to count from the start of time. A test runs the real migration SQL against Postgres to prove it.
+
+Grown-ups see the rule where it matters. Under "Unlocks when…", a new reward reads "Only badges earned from now on count toward it", and an existing one says when it started counting.

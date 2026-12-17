@@ -2,6 +2,8 @@
  * Rewards. A reward counts either one specific badge or a whole category
  * (optionally one level of it). Saving runs reconcile, so making a reward
  * cheaper unlocks it at once; making it dearer never takes an unlock back.
+ * A new reward counts only badges earned from the moment it's saved; editing
+ * it later keeps that starting point.
  */
 import { and, eq, isNull, max } from "drizzle-orm";
 import type { Db } from "@/db/client";
@@ -53,7 +55,7 @@ export async function saveReward(db: Db, raw: unknown, now: Date = new Date()): 
     const [{ highest }] = await db.select({ highest: max(rewards.sortOrder) }).from(rewards);
     const [created] = await db
       .insert(rewards)
-      .values({ ...fields, colour: input.colour ?? PLASTIC.digger.base, sortOrder: (highest ?? -1) + 1 })
+      .values({ ...fields, colour: input.colour ?? PLASTIC.digger.base, sortOrder: (highest ?? -1) + 1, countsFrom: now })
       .returning({ id: rewards.id });
     rewardId = created.id;
   }

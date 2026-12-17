@@ -73,7 +73,7 @@ export async function getAwardScreen(db: Db, now: Date = new Date()): Promise<Aw
           categoryId: category.id,
           categoryName: category.name,
           status: dailyStatus(badge.kind, badge.dailyLimit, todayCounts.get(badge.id) ?? 0),
-          forecast: forecaster({ badgeId: badge.id, categoryId: category.id, level }, category),
+          forecast: forecaster({ badgeId: badge.id, categoryId: category.id, level, awardedAt: now }, category),
         },
       ];
     }),
@@ -121,8 +121,8 @@ async function makeForecaster(db: Db, childName: string) {
     const after = [...lifetime, ...imagined];
     const unlocked = liveRewards.filter((reward) => {
       const target = targetOf(reward);
-      const before = unlocksOwed(countMatching(lifetime, target), reward.requiredCount, reward.repeatable);
-      return unlocksOwed(countMatching(after, target), reward.requiredCount, reward.repeatable) > before;
+      const before = unlocksOwed(countMatching(lifetime, target, reward.countsFrom), reward.requiredCount, reward.repeatable);
+      return unlocksOwed(countMatching(after, target, reward.countsFrom), reward.requiredCount, reward.repeatable) > before;
     });
     const nth = lifetime.filter((a) => a.categoryId === category.id).length + 1;
     return awardForecast(
@@ -157,12 +157,12 @@ function imaginedLevelUps(
   const l1 = (waiting.get(`${category.id}:1`) ?? 0) + (award.level === 1 ? 1 : 0);
   const l2Badge = rollupFor(2);
   if (category.l1ToL2Count !== null && l2Badge && l1 >= category.l1ToL2Count) {
-    made.push({ badgeId: l2Badge.id, categoryId: category.id, level: 2 });
+    made.push({ badgeId: l2Badge.id, categoryId: category.id, level: 2, awardedAt: award.awardedAt });
   }
   const l2 = (waiting.get(`${category.id}:2`) ?? 0) + (award.level === 2 ? 1 : 0) + made.length;
   const l3Badge = rollupFor(3);
   if (category.l2ToL3Count !== null && l3Badge && l2 >= category.l2ToL3Count) {
-    made.push({ badgeId: l3Badge.id, categoryId: category.id, level: 3 });
+    made.push({ badgeId: l3Badge.id, categoryId: category.id, level: 3, awardedAt: award.awardedAt });
   }
   return made;
 }
@@ -252,7 +252,7 @@ async function comingUp(db: Db, names: NameLookups): Promise<ComingUp[]> {
   const unlocked = new Set((await db.select({ rewardId: rewardUnlocks.rewardId }).from(rewardUnlocks)).map((u) => u.rewardId));
   return liveRewards
     .filter((reward) => reward.repeatable || !unlocked.has(reward.id))
-    .map((reward) => ({ reward, progress: rewardProgress(countMatching(lifetime, targetOf(reward)), reward.requiredCount, reward.repeatable) }))
+    .map((reward) => ({ reward, progress: rewardProgress(countMatching(lifetime, targetOf(reward), reward.countsFrom), reward.requiredCount, reward.repeatable) }))
     .filter(({ progress }) => !progress.complete)
     .sort((a, b) => b.progress.current / b.progress.required - a.progress.current / a.progress.required)
     .map(({ reward, progress }) => ({

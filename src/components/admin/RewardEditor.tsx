@@ -7,6 +7,7 @@
 import { useCallback, useState, useTransition } from "react";
 import type { Level, RewardTarget } from "@/domain/types";
 import { PLASTIC } from "@/domain/colour";
+import { NEW_REWARD_COUNTING } from "@/domain/copy";
 import type { AdminReward } from "@/server/queries/admin";
 import { archiveRewardAction, saveRewardAction } from "@/app/parent/(authed)/admin/actions";
 import { REWARD_RECIPE } from "@/celebration/prebuilt";
@@ -182,6 +183,7 @@ export function RewardEditor({ reward, childName, categories, badges, onSaved, o
               </select>
             )}
           </div>
+          <p className="m-0 text-[13px] font-semibold text-soft-ink">{reward?.counting ?? NEW_REWARD_COUNTING}</p>
         </fieldset>
 
         <label className="flex cursor-pointer items-center gap-3 text-[17px] font-bold">

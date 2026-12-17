@@ -141,7 +141,7 @@ async function unconsumedAwards(tx: Tx, categoryId: string, level: Level) {
     );
 }
 
-/** Create any reward unlocks that the current lifetime counts say are owed. */
+/** Create any reward unlocks that the current counts (each since its reward was added) say are owed. */
 export async function topUpUnlocks(tx: Tx, eventId: string, now: Date): Promise<UnlockSummary[]> {
   const activeRewards = await tx.select().from(rewards).where(isNull(rewards.archivedAt));
   if (activeRewards.length === 0) return [];
@@ -150,7 +150,7 @@ export async function topUpUnlocks(tx: Tx, eventId: string, now: Date): Promise<
 
   const created: UnlockSummary[] = [];
   for (const reward of activeRewards) {
-    const owed = unlocksOwed(countMatching(earned, targetOf(reward)), reward.requiredCount, reward.repeatable);
+    const owed = unlocksOwed(countMatching(earned, targetOf(reward), reward.countsFrom), reward.requiredCount, reward.repeatable);
     const [{ n: existing }] = await tx
       .select({ n: count() })
       .from(rewardUnlocks)
@@ -252,7 +252,7 @@ async function trimSurplusUnlocks(tx: Tx): Promise<void> {
   const earned = await lifetimeAwards(tx);
 
   for (const reward of activeRewards) {
-    const owed = unlocksOwed(countMatching(earned, targetOf(reward)), reward.requiredCount, reward.repeatable);
+    const owed = unlocksOwed(countMatching(earned, targetOf(reward), reward.countsFrom), reward.requiredCount, reward.repeatable);
     const existing = await tx
       .select()
       .from(rewardUnlocks)
@@ -268,10 +268,10 @@ async function trimSurplusUnlocks(tx: Tx): Promise<void> {
   }
 }
 
-/** Every badge ever earned (not undone) — the numbers rewards are counted from. */
+/** Every badge ever earned (not undone) — each reward counts the ones since it was added. */
 export async function lifetimeAwards(db: Db | Tx): Promise<CountableAward[]> {
   return db
-    .select({ badgeId: awards.badgeId, categoryId: badges.categoryId, level: badges.level })
+    .select({ badgeId: awards.badgeId, categoryId: badges.categoryId, level: badges.level, awardedAt: awards.awardedAt })
     .from(awards)
     .innerJoin(badges, eq(awards.badgeId, badges.id))
     .innerJoin(awardEvents, eq(awards.eventId, awardEvents.id))

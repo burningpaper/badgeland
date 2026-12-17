@@ -47,6 +47,8 @@ export async function loadScenario(db: Db, scenario: Scenario): Promise<void> {
   const ids = await seedDemo(db); // also installs the prebuilt celebrations
   if (scenario === "demo") return;
 
+  // The sample rewards were "set up" before this history, so it counts toward them.
+  await db.update(schema.rewards).set({ countsFrom: new Date(Date.now() - 7 * DAY_MS) });
   const history = ["Teeth first time", "Stayed in bed", "Teeth first time", "Stayed in bed"];
   for (const [i, name] of history.entries()) {
     const now = new Date(Date.now() - (history.length - i) * DAY_MS);

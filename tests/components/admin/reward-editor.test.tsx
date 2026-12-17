@@ -43,6 +43,7 @@ const movieNight: AdminReward = {
   repeatable: true,
   target: { type: "category", categoryId: BEDTIME.id, level: null },
   summary: "5 badges of any level in Bedtime · repeats",
+  counting: "Counting badges earned since 1 Dec.",
 };
 
 const renderEditor = (reward: AdminReward | null, onSaved = vi.fn(), onDone = vi.fn()) =>
@@ -81,6 +82,14 @@ describe("<RewardEditor>", () => {
       repeatable: false,
       target: { type: "category", categoryId: MORNINGS.id, level: 2 },
     });
+  });
+
+  it("explains which badges count: from now on for a new reward, since it was added for an existing one", () => {
+    renderEditor(null);
+    expect(screen.getByText("Only badges earned from now on count toward it.")).toBeTruthy();
+    cleanup();
+    renderEditor(movieNight);
+    expect(screen.getByText("Counting badges earned since 1 Dec.")).toBeTruthy();
   });
 
   it("can count one specific badge, hiding the category", async () => {

@@ -42,6 +42,8 @@ export async function addReward(
     target: { type: "badge"; badgeId: string } | { type: "category"; categoryId: string; level: Level | null };
     requiredCount: number;
     repeatable?: boolean;
+    /** When it starts counting. Defaults to the beginning, so fixture timelines (1 Dec 2026) count. */
+    countsFrom?: Date;
   },
 ): Promise<string> {
   const [row] = await db
@@ -55,6 +57,7 @@ export async function addReward(
       levelFilter: input.target.type === "category" ? input.target.level : null,
       requiredCount: input.requiredCount,
       repeatable: input.repeatable ?? false,
+      countsFrom: input.countsFrom ?? new Date(0),
     })
     .returning({ id: rewards.id });
   return row.id;

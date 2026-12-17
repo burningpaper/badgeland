@@ -72,8 +72,9 @@ These are the heart of the system. All of them were decided with the user.
 - Missed days don't matter — there are no streaks.
 - Limits apply to manual awards only; roll-up awards are never blocked.
 
-### 5.4 Rewards count lifetime badges
-- **Progress never goes backwards.** Rewards count *every award ever made* that matches their target, including consumed ones.
+### 5.4 Rewards count badges earned since they were added
+- **Progress never goes backwards.** A reward counts *every award made since the reward was added* that matches its target, including consumed ones.
+- **New rewards start at 0** (user decision, 2026-12-17): badges earned before a reward existed don't count toward it. The start (`counts_from`) is set when the reward is created and kept when it's edited. Rewards that existed before this rule count everything.
 - A reward's target is either a **specific badge** ("5 × Toothbrushing") or a **category** ("10 × any Chores badge"), optionally filtered to a single level ("5 × Level 1 Chores badges").
 - **Automatic level-up badges count** (user decision, 2026-12-17): every award counts toward matching rewards, whether the parent gave it or a roll-up produced it. Example from the user: 50 Level 1 badges → 10 automatic Level 2s, which unlocks a "5 × Level 2" reward. Consequence for "any level" rewards: 5 Level 1s plus the Level 2 they roll into count as 6.
 - A reward is **repeatable** or **one-off** (per-reward switch). Repeatable: unlocks again every *N* matching badges. One-off: unlocks once, then shows as complete.
@@ -108,7 +109,7 @@ reward_unlocks  id, reward_id, event_id, sequence_no, unlocked_at,
                 celebrated_at (nullable), delivered_at (nullable)
 ```
 
-- **Lifetime count** for a reward = count of non-undone awards matching its target.
+- **Count** for a reward = count of non-undone awards matching its target, awarded at or after its `counts_from`.
 - Unlocks owed = `repeatable ? floor(count / required) : min(1, floor(count / required))`. Missing `reward_unlocks` rows are created inside the award transaction.
 - Badges, categories and rewards are **archived, never hard-deleted** once they have awards, so history stays intact.
 - Changing a reward's `required_count` re-evaluates unlocks immediately (it can unlock, never re-lock).

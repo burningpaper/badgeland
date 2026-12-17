@@ -7,4 +7,5 @@ export type RewardTarget =
   | { type: "category"; categoryId: string; level: Level | null };
 
 /** The minimum an award needs to carry for reward counting. */
-export type CountableAward = { badgeId: string; categoryId: string; level: Level };
+/** A badge earned, as reward counting sees it. */
+export type CountableAward = { badgeId: string; categoryId: string; level: Level; awardedAt: Date };

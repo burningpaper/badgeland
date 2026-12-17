@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { awardForecast, badgeCount, levelForecast, ordinal } from "@/domain/copy";
+import { NEW_REWARD_COUNTING, awardForecast, badgeCount, levelForecast, ordinal, rewardCounting } from "@/domain/copy";
 
 describe("awardForecast", () => {
   it("names the reward a badge will unlock", () => {
@@ -72,5 +72,24 @@ describe("levelForecast", () => {
     expect(levelForecast("Chores", 0, 5, 4)).toBe(
       "Once Chores badges start coming in, this shows how soon the first Level 2 and Level 3 land.",
     );
+  });
+});
+
+describe("rewardCounting", () => {
+  const now = new Date("2026-12-17T12:00:00Z");
+  const LONDON = "Europe/London";
+
+  it("tells the grown-up a new reward starts from nothing", () => {
+    expect(NEW_REWARD_COUNTING).toBe("Only badges earned from now on count toward it.");
+  });
+
+  it("says when an existing reward started counting", () => {
+    expect(rewardCounting(new Date("2026-12-17T08:00:00Z"), now, LONDON)).toBe("Counting badges earned since it was added today.");
+    expect(rewardCounting(new Date("2026-12-15T08:00:00Z"), now, LONDON)).toBe("Counting badges earned since Tuesday.");
+    expect(rewardCounting(new Date("2026-12-01T08:00:00Z"), now, LONDON)).toBe("Counting badges earned since 1 Dec.");
+  });
+
+  it("says a reward from before this rule counts everything", () => {
+    expect(rewardCounting(new Date(0), now, LONDON)).toBe("Every badge earned counts toward it.");
   });
 });
