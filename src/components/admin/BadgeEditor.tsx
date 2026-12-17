@@ -14,7 +14,7 @@ import type { AdminBadge, AnimationOption } from "@/server/queries/admin";
 import { archiveBadgeAction, saveBadgeAction } from "@/app/parent/(authed)/admin/actions";
 import { SEED_ICONS } from "@/components/badge/icons";
 import { PlasticButton } from "@/components/ui/plastic";
-import { AnimationField } from "./AnimationField";
+import { AnimationField, NEW_ANIMATION, type GeneratedAnimation } from "./AnimationField";
 import { IconField } from "./IconField";
 import { ConfirmDialog, EditorPanel, Field, FormError, PanelTitle, fieldClass, labelClass } from "./ui";
 
@@ -36,7 +36,9 @@ type Draft = {
   colour: string;
   iconSvg: string | null;
   iconPrompt: string | null;
+  /** A saved animation's id, NEW_ANIMATION for `generated`, or null. */
   animationId: string | null;
+  generated: GeneratedAnimation | null;
   kind: "daily" | "perennial";
   dailyLimit: number;
 };
@@ -46,7 +48,7 @@ const defaultAnimation = (animations: AnimationOption[], level: Level) =>
 
 function draftFrom(badge: AdminBadge | null, categories: CategoryOption[], animations: AnimationOption[]): Draft {
   if (badge) {
-    return { ...badge, dailyLimit: badge.dailyLimit ?? 1 };
+    return { ...badge, dailyLimit: badge.dailyLimit ?? 1, generated: null };
   }
   const category = categories[0];
   return {
@@ -58,6 +60,7 @@ function draftFrom(badge: AdminBadge | null, categories: CategoryOption[], anima
     iconSvg: SEED_ICONS.star,
     iconPrompt: null,
     animationId: defaultAnimation(animations, 1),
+    generated: null,
     kind: "daily",
     dailyLimit: 1,
   };
@@ -85,6 +88,7 @@ export function BadgeEditor({ badge, categories, animations, onSaved, onDone }: 
   const save = (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+    const usesGenerated = draft.animationId === NEW_ANIMATION;
     const input = {
       ...(badge ? { id: badge.id } : {}),
       name: draft.name,
@@ -94,12 +98,12 @@ export function BadgeEditor({ badge, categories, animations, onSaved, onDone }: 
       colour: draft.colour,
       iconSvg: draft.iconSvg,
       iconPrompt: draft.iconPrompt,
-      animationId: draft.animationId,
+      animationId: usesGenerated ? null : draft.animationId,
       kind: draft.kind,
       dailyLimit: draft.kind === "daily" ? draft.dailyLimit : null,
     };
     startTransition(async () => {
-      const result = await saveBadgeAction(input);
+      const result = await saveBadgeAction(input, usesGenerated ? draft.generated : null);
       if (result.ok) onSaved(result.id);
       else setError(result.message);
     });
@@ -196,9 +200,11 @@ export function BadgeEditor({ badge, categories, animations, onSaved, onDone }: 
           <div className="flex min-w-0 flex-col gap-3">
             <IconField
               iconSvg={draft.iconSvg}
+              iconPrompt={draft.iconPrompt}
               colour={draft.colour}
               level={draft.level}
-              onIconChange={(iconSvg) => set({ iconSvg, iconPrompt: null })}
+              context={{ name: draft.name, description: draft.description }}
+              onIconChange={(iconSvg, iconPrompt) => set({ iconSvg, iconPrompt })}
               onColourChange={(colour) => {
                 setColourTouched(true);
                 set({ colour });
@@ -207,9 +213,14 @@ export function BadgeEditor({ badge, categories, animations, onSaved, onDone }: 
             <AnimationField
               animations={animations}
               value={draft.animationId}
+              generated={draft.generated}
               onChange={(animationId) => {
                 setAnimationTouched(true);
                 set({ animationId });
+              }}
+              onGenerated={(generated) => {
+                setAnimationTouched(true);
+                set({ generated, animationId: NEW_ANIMATION });
               }}
               preview={{ title: draft.name || "Your badge", colour: draft.colour, level: draft.level, iconSvg: draft.iconSvg }}
             />

@@ -75,3 +75,13 @@ Colour is chosen from the six plastic swatches or any custom colour, with a gent
 One layout trap is worth remembering. The editor panels slide in with a CSS animation that leaves a `transform` behind, and a transformed ancestor quietly turns `position: fixed` into "fixed to this box". The Preview modal was squeezed into the editor column. Modals now render into `<body>` through a portal.
 
 The grown-up passcode is typed twice before it changes, because a typo there would lock the grown-ups out. Paired iPads are listed with when they were paired and last seen, and Forget revokes one on the spot; that iPad's next poll gets a 401 and it needs the passcode again.
+
+## 2026-12-17 — Claude draws the icons (Stage 9)
+
+Icons and celebrations can now be made to order. A parent types "a ringed planet with stars", taps Generate, and Claude Opus 5.5 draws a white silhouette that drops straight into the badge preview; "Try again" asks for another take. Celebrations work the same way: "sleepy stars, soft chime" becomes a recipe that shows up as "New: Sleepy stars, soft chime" and can be previewed at once. Nothing is stored until the parent presses Save, and nothing is ever generated when a badge is awarded. The child's iPad only plays what is already in the database.
+
+We trust Claude, and we check anyway. Requests use structured outputs, so the reply is JSON in a known shape. Even so, every icon goes through the SVG sanitiser and every recipe through the same schema the prebuilt ones obey. That sanitiser is the single door into the database for any icon, typed or generated. It lets through only white shapes on the 100×100 grid, and it refuses rather than "fixes" anything else: a 24×24 drawing is rejected, not rescaled, because a silent rescale is how odd-looking badges sneak in. The level decides the recipe's intensity, whatever came back.
+
+Failures are expected and kept calm. A refusal, a malformed reply, a busy API and a missing key each have their own kind and their own sentence ("Claude is busy right now. Try again in a moment."). Each is logged with what the parent asked for, so a bad prompt can be traced later. Server-side `fallbacks: "default"` lets the API retry a declined request on another model before we ever see a refusal.
+
+Live generation has not been tried yet: there is no API key in this environment. Every path up to the API call is tested with a fake client, and the "no key" path was checked in a real browser.

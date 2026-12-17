@@ -120,6 +120,24 @@ describe("<LevelsPanel>", () => {
   });
 });
 
+describe("<LevelsPanel> generation", () => {
+  it("stores a generated level-up celebration when the levels are saved", async () => {
+    const recipe = PREBUILT[5].recipe;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ recipe }), { status: 200 })));
+    render(<LevelsPanel categories={[BEDTIME]} celebrations={celebrations} animations={animations} />);
+    fireEvent.change(screen.getAllByLabelText("Describe the celebration")[1], { target: { value: "fireworks and a fanfare" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Generate" })[1]);
+    await waitFor(() => expect((screen.getByLabelText("Level 3 celebration") as HTMLSelectElement).value).toBe("new"));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(actions.saveLevelsAction).toHaveBeenCalled());
+    expect(vi.mocked(actions.saveLevelsAction).mock.calls[0][1]).toEqual([
+      { level: 2, animationId: animations[2].id },
+      { level: 3, newAnimation: { name: "Fireworks and a fanfare", prompt: "fireworks and a fanfare", recipe } },
+    ]);
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("<HouseholdSettings>", () => {
   const devices = [{ id: "88888888-8888-4888-8888-888888888888", label: "iPad", detail: "Paired 3 Dec" }];
 

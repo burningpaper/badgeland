@@ -11,7 +11,7 @@ import type { AdminCategory, AnimationOption, LevelCelebrationView } from "@/ser
 import { saveLevelsAction } from "@/app/parent/(authed)/admin/actions";
 import { SEED_ICONS } from "@/components/badge/icons";
 import { Eyebrow, PlasticButton } from "@/components/ui/plastic";
-import { AnimationField } from "./AnimationField";
+import { AnimationField, NEW_ANIMATION, type GeneratedAnimation } from "./AnimationField";
 import { FormError, fieldClass, labelClass } from "./ui";
 
 type Props = { categories: AdminCategory[]; celebrations: LevelCelebrationView[]; animations: AnimationOption[] };
@@ -26,10 +26,11 @@ export function LevelsPanel({ categories, celebrations, animations }: Props) {
   const [counts, setCounts] = useState<Counts>(() =>
     Object.fromEntries(categories.map((c) => [c.id, { l1ToL2: String(c.l1ToL2 ?? ""), l2ToL3: String(c.l2ToL3 ?? "") }])),
   );
-  const [chosen, setChosen] = useState(() => ({
+  const [chosen, setChosen] = useState<Record<2 | 3, string | null>>(() => ({
     2: celebrations.find((c) => c.level === 2)?.animationId ?? null,
     3: celebrations.find((c) => c.level === 3)?.animationId ?? null,
   }));
+  const [generated, setGenerated] = useState<Record<2 | 3, GeneratedAnimation | null>>({ 2: null, 3: null });
   const [focusedId, setFocusedId] = useState(categories[0]?.id ?? null);
   const [message, setMessage] = useState<{ tone: "done" | "error"; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -45,7 +46,12 @@ export function LevelsPanel({ categories, celebrations, animations }: Props) {
       l1ToL2: Number(counts[c.id].l1ToL2),
       l2ToL3: Number(counts[c.id].l2ToL3),
     }));
-    const picks = ([2, 3] as const).flatMap((level) => (chosen[level] ? [{ level, animationId: chosen[level] }] : []));
+    type Pick = { level: 2 | 3; animationId: string } | { level: 2 | 3; newAnimation: GeneratedAnimation };
+    const picks = ([2, 3] as const).flatMap((level): Pick[] => {
+      const choice = chosen[level];
+      if (choice === NEW_ANIMATION && generated[level]) return [{ level, newAnimation: generated[level] }];
+      return choice && choice !== NEW_ANIMATION ? [{ level, animationId: choice }] : [];
+    });
     startTransition(async () => {
       const result = await saveLevelsAction(levels, picks);
       setMessage(result.ok ? { tone: "done", text: "Saved. Any level-ups now due have been made." } : { tone: "error", text: result.message });
@@ -112,7 +118,12 @@ export function LevelsPanel({ categories, celebrations, animations }: Props) {
             label={`Level ${level} celebration`}
             animations={animations}
             value={chosen[level]}
+            generated={generated[level]}
             onChange={(id) => setChosen((c) => ({ ...c, [level]: id }))}
+            onGenerated={(g) => {
+              setGenerated((all) => ({ ...all, [level]: g }));
+              setChosen((c) => ({ ...c, [level]: NEW_ANIMATION }));
+            }}
             preview={{
               title: `A Level ${level} badge!`,
               colour: focused?.colour ?? "#7B3FF2",

@@ -196,9 +196,11 @@ export function RewardEditor({ reward, childName, categories, badges, onSaved, o
 
         <IconField
           iconSvg={draft.iconSvg}
+          iconPrompt={draft.iconPrompt}
           colour={draft.colour}
           level={2}
-          onIconChange={(iconSvg) => set({ iconSvg, iconPrompt: null })}
+          context={{ name: draft.name, description: draft.description }}
+          onIconChange={(iconSvg, iconPrompt) => set({ iconSvg, iconPrompt })}
           onColourChange={(colour) => set({ colour })}
           extra={
             <PlasticButton

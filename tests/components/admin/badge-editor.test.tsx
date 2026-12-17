@@ -83,7 +83,22 @@ describe("<BadgeEditor>", () => {
       animationId: firstLevel1.id,
       kind: "daily",
       dailyLimit: 2,
-    });
+    }, null);
+  });
+
+  it("sends a newly generated celebration to be stored with the badge", async () => {
+    const recipe = PREBUILT[4].recipe;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ recipe }), { status: 200 })));
+    renderEditor(existing());
+    fireEvent.change(screen.getByLabelText("Describe the celebration"), { target: { value: "sleepy stars" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Generate" })[1]);
+    await waitFor(() => expect((screen.getByLabelText("Animation") as HTMLSelectElement).value).toBe("new"));
+    fireEvent.click(screen.getByRole("button", { name: "Save badge" }));
+    await waitFor(() => expect(actions.saveBadgeAction).toHaveBeenCalled());
+    const [input, newAnimation] = vi.mocked(actions.saveBadgeAction).mock.calls[0] as unknown[];
+    expect(input).toMatchObject({ animationId: null });
+    expect(newAnimation).toEqual({ name: "Sleepy stars", prompt: "sleepy stars", recipe });
+    vi.unstubAllGlobals();
   });
 
   it("sends no daily limit for an anytime badge and keeps the id when editing", async () => {
