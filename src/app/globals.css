@@ -242,6 +242,63 @@ body {
   animation: bw-toast-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* ---------- Celebration effects ---------- */
+.fx-spin {
+  animation: bw-spin 24s linear infinite;
+}
+@keyframes bw-ray {
+  0%,
+  100% {
+    opacity: 0.95;
+    scale: 1;
+  }
+  50% {
+    opacity: 0.55;
+    scale: 0.8;
+  }
+}
+.fx-ray {
+  animation: bw-ray 1.6s ease-in-out infinite;
+}
+@keyframes bw-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    scale: 0.3;
+  }
+  50% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.fx-twinkle {
+  animation: bw-twinkle 1.4s ease-in-out infinite;
+}
+@keyframes bw-fall {
+  from {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(110vh) rotate(260deg);
+    opacity: 0.6;
+  }
+}
+.fx-fall {
+  animation: bw-fall 3s linear both;
+}
+@keyframes bw-float-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-130vh);
+  }
+}
+.fx-rise {
+  animation: bw-float-up 4s ease-in both;
+}
+
 /* Honour reduced motion: stop all looping animation (design rule). */
 @media (prefers-reduced-motion: reduce) {
   *,

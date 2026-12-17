@@ -51,3 +51,11 @@ The child's screens obey one rule: nothing changes until it has been collected. 
 Live sync is deliberately humble. Every four seconds the iPad asks the server for one integer, the state version that every change bumps, and only refreshes the page when it moves. It rests while the screen is hidden and checks at once when the iPad wakes. No websockets, nothing to keep alive on Vercel, and an award shows up on the iPad in about two seconds.
 
 Running it for real exposed a nasty dev-only bug. Next bundles pages and route handlers separately, so the "cached" database connection was really two connections — two PGlite instances on the same folder, one seeing stale data and, eventually, corrupting it. The connection now lives on `globalThis`, one per process. (Neon in production was never affected, but sharing its pool is better there too.)
+
+## 2026-12-17 — The collect moment (Stage 7)
+
+This is the moment the whole app exists for, so it got the most care. Each celebration is a recipe — an entrance, up to three effects, an optional banner and a sound — validated by a strict schema. That choice pays off twice: seven built-in recipes escalate from a gentle Level 1 starburst to Level 3 fireworks, and later Claude can invent new ones without ever being able to ship code to a child's iPad, only new settings of the same knobs.
+
+The overlay plays whatever is waiting, one moment at a time and in the order it happened: the badge, the level-up it caused (with a "LEVEL 2!" banner and confetti), then any reward on a Sunshine-yellow screen. Each tap saves just that item, idempotently, so a double tap or a dropped connection can't collect twice; a failed save keeps the child on the same screen with a gentle "try again". The overlay remembers what it has handled by id, so a background refresh mid-sequence can't replay anything.
+
+Sounds are synthesised with the Web Audio API: a two-note chime, a pop, a drum roll, a little fanfare. No audio files. They play from the tap itself because iPads only allow sound after a gesture, and if audio can't start they simply stay silent. With "reduce motion" switched on, the badge and words appear still, with no particles and nothing looping, and every button still works.
