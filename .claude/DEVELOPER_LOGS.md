@@ -43,3 +43,11 @@ Mis-taps get two safety nets. A toast with Undo appears straight after every awa
 On a phone the detail panel becomes a bottom sheet; on the iPad it sits beside the grid as the design shows. The parent view locks itself after fifteen quiet minutes, matching the server session, because an iPad gets handed back to a child.
 
 Every parent button is a server action that re-checks the grown-up cookie itself — an action is a public endpoint, whatever page rendered it — and any failure arrives as a sentence, never a stack trace. Times are shown in the household's timezone, not the server's ("Today, 19:05"), which the tests pin with a Sydney-versus-London case.
+
+## 2026-12-17 — The child's world (Stage 6)
+
+The child's screens obey one rule: nothing changes until it has been collected. Every number on the night-sky screens is computed from collected awards only, so when a parent taps Award on their phone the iPad doesn't quietly tick up a counter — it waits for the reveal. The level totals count every badge ever collected, so they never go backwards; the "3 more for a Level 2" hint counts a used-up badge as still waiting until its level-up has itself been collected, which keeps the story consistent from the child's side.
+
+Live sync is deliberately humble. Every four seconds the iPad asks the server for one integer, the state version that every change bumps, and only refreshes the page when it moves. It rests while the screen is hidden and checks at once when the iPad wakes. No websockets, nothing to keep alive on Vercel, and an award shows up on the iPad in about two seconds.
+
+Running it for real exposed a nasty dev-only bug. Next bundles pages and route handlers separately, so the "cached" database connection was really two connections — two PGlite instances on the same folder, one seeing stale data and, eventually, corrupting it. The connection now lives on `globalThis`, one per process. (Neon in production was never affected, but sharing its pool is better there too.)

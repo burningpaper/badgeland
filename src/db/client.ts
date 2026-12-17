@@ -21,15 +21,21 @@ export type DbOrTx = Db | Tx;
 
 export const MIGRATIONS_FOLDER = path.join(process.cwd(), "drizzle");
 
-let cached: Promise<Db> | undefined;
+/**
+ * One connection per process. It lives on globalThis because Next bundles
+ * pages and route handlers separately: a plain module variable would give
+ * each bundle its own connection — and two PGlite instances on one data
+ * folder see stale data and can corrupt it.
+ */
+const holder = globalThis as typeof globalThis & { __badgeworldDb?: Promise<Db> };
 
 export function getDb(): Promise<Db> {
   // A failed connection is not cached, so the next request can try again.
-  cached ??= connect().catch((error: unknown) => {
-    cached = undefined;
+  holder.__badgeworldDb ??= connect().catch((error: unknown) => {
+    holder.__badgeworldDb = undefined;
     throw error;
   });
-  return cached;
+  return holder.__badgeworldDb;
 }
 
 async function connect(): Promise<Db> {

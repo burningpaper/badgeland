@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
 import { Baloo_2, Nunito } from "next/font/google";
 import "./globals.css";
 
@@ -18,7 +19,7 @@ export const viewport: Viewport = {
   themeColor: "#141A44",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${baloo.variable} ${nunito.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">{children}</body>
