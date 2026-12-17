@@ -59,3 +59,19 @@ This is the moment the whole app exists for, so it got the most care. Each celeb
 The overlay plays whatever is waiting, one moment at a time and in the order it happened: the badge, the level-up it caused (with a "LEVEL 2!" banner and confetti), then any reward on a Sunshine-yellow screen. Each tap saves just that item, idempotently, so a double tap or a dropped connection can't collect twice; a failed save keeps the child on the same screen with a gentle "try again". The overlay remembers what it has handled by id, so a background refresh mid-sequence can't replay anything.
 
 Sounds are synthesised with the Web Audio API: a two-note chime, a pop, a drum roll, a little fanfare. No audio files. They play from the tap itself because iPads only allow sound after a gesture, and if audio can't start they simply stay silent. With "reduce motion" switched on, the badge and words appear still, with no particles and nothing looping, and every button still works.
+
+## 2026-12-17 — The admin tool (Stage 8)
+
+The admin is where a parent can do real damage without meaning to, so its rules live in the services and the forms simply mirror them. A badge that has been earned keeps its level and category, because history depends on them; the editor greys out both selects and says why, rather than letting a parent type a change the server will refuse. Level-up badges belong to their category: you can recolour or rename them, but not move or delete them. Every refusal comes back as a sentence a parent can act on: "Give the badge a name." or "There's already a category called Chores."
+
+That last one was found by running the screens, not by thinking about them. A test run left a category behind, the next run made a second "Chores", and the badge editor's category menu suddenly had two identical choices. Live category names are now unique (case-insensitive), and archiving one frees its name.
+
+"Delete" never deletes. Badges, rewards and categories are archived after a confirm dialog that says exactly what happens: the thing leaves the award screen, but anything already earned stays in the child's collection and keeps counting. Archiving a category takes its badges and the rewards that count them along with it. The child's badge shelf now shows earned badges even from archived categories, so nothing a child won ever disappears.
+
+The Levels panel answers the question a parent actually has: how long will this take? It reads the last fortnight's pace for the category you're editing and says, "At about 2 Bedtime badges a day, the first Level 2 lands in 3 days and the first Level 3 in about 2 weeks." The sentence updates as you type a new count. Saving reconciles at once, so if you lower a count that's already met, the level-up is made there and then.
+
+Colour is chosen from the six plastic swatches or any custom colour, with a gentle warning on Sunshine yellow because every icon is a white silhouette. Until Claude generation arrives in Stage 9, icons come from the starter set and celebrations from the seven prebuilt recipes. Preview plays the real celebration, with its sound, on the night sky.
+
+One layout trap is worth remembering. The editor panels slide in with a CSS animation that leaves a `transform` behind, and a transformed ancestor quietly turns `position: fixed` into "fixed to this box". The Preview modal was squeezed into the editor column. Modals now render into `<body>` through a portal.
+
+The grown-up passcode is typed twice before it changes, because a typo there would lock the grown-ups out. Paired iPads are listed with when they were paired and last seen, and Forget revokes one on the spot; that iPad's next poll gets a 401 and it needs the passcode again.

@@ -60,6 +60,7 @@ const DEFAULT_COUNTS = { l1ToL2: 5, l2ToL3: 4 };
 export async function saveCategory(db: Db, raw: unknown): Promise<string> {
   const input = parseInput(CategoryInput, raw);
   return db.transaction(async (tx) => {
+    await refuseDuplicateName(tx, input.name, input.id);
     let categoryId: string;
     if (input.id) {
       const [existing] = await tx.select().from(categories).where(eq(categories.id, input.id));
@@ -80,6 +81,13 @@ export async function saveCategory(db: Db, raw: unknown): Promise<string> {
     await bumpVersion(tx);
     return categoryId;
   });
+}
+
+/** Two live categories with one name would make every category menu ambiguous. */
+async function refuseDuplicateName(tx: DbOrTx, name: string, exceptId?: string) {
+  const live = await tx.select({ id: categories.id, name: categories.name }).from(categories).where(isNull(categories.archivedAt));
+  const clash = live.find((c) => c.id !== exceptId && c.name.trim().toLowerCase() === name.toLowerCase());
+  if (clash) throw new ValidationError(`There's already a category called ${clash.name}.`);
 }
 
 /**

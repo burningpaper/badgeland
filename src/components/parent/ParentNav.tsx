@@ -1,8 +1,9 @@
 "use client";
-/** The grown-up header: brand, the three sections, and Lock and exit. */
+/** The grown-up header: brand, the three sections, and Lock and exit. Inside admin, the admin header instead. */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { lockAction } from "@/app/auth-actions";
+import { AdminNav } from "@/components/admin/AdminNav";
 
 const LINKS = [
   { href: "/parent", label: "Award a badge", match: (p: string) => p === "/parent" },
@@ -12,6 +13,7 @@ const LINKS = [
 
 export function ParentNav() {
   const pathname = usePathname();
+  if (pathname.startsWith("/parent/admin")) return <AdminNav />;
   return (
     <header className="flex flex-wrap items-center gap-x-6 gap-y-3">
       <div className="font-display text-[24px] font-extrabold">

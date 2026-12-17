@@ -5,29 +5,15 @@
  * was rendered on), validates its input, calls the service, and refreshes the
  * parent pages. Failures come back as a sentence, never a thrown error.
  */
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { isParent, requestDb } from "@/auth/guards";
+import { requestDb } from "@/auth/guards";
 import { awardBadge, undoEvent } from "@/server/awards";
 import { markDelivered } from "@/server/collect";
-import { failureFrom, SIGNED_OUT, type ActionResult } from "@/server/action-result";
+import type { ActionResult } from "@/server/action-result";
+import { asParent, type Failure } from "./as-parent";
 
 const id = z.uuid();
 const note = z.string().trim().max(200).optional();
-
-type Failure = { ok: false; message: string };
-
-async function asParent<T extends object>(label: string, work: () => Promise<T>): Promise<({ ok: true } & T) | Failure> {
-  if (!(await isParent())) return SIGNED_OUT;
-  let value: T;
-  try {
-    value = await work();
-  } catch (error) {
-    return failureFrom(label, error);
-  }
-  revalidatePath("/parent", "layout");
-  return { ok: true, ...value };
-}
 
 /** Award a badge; the event id comes back so the toast can offer Undo. */
 export async function awardAction(

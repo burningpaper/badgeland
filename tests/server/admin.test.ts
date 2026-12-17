@@ -140,6 +140,21 @@ describe("categories and levels", () => {
     await expect(saveCategory(db, { name: "", colour: "#1FB34A" })).rejects.toThrow(new ValidationError("Give the category a name."));
   });
 
+  it("refuses a second live category with the same name, but frees the name once archived", async () => {
+    const db = await createTestDb();
+    const first = await saveCategory(db, { name: "Chores", colour: "#1FB34A" });
+    await expect(saveCategory(db, { name: " chores ", colour: "#1A7BFF" })).rejects.toThrow(
+      new ValidationError("There's already a category called Chores."),
+    );
+    const other = await saveCategory(db, { name: "Garden", colour: "#1A7BFF" });
+    await expect(saveCategory(db, { id: other, name: "CHORES", colour: "#1A7BFF" })).rejects.toThrow(
+      new ValidationError("There's already a category called Chores."),
+    );
+    await saveCategory(db, { id: first, name: "Chores", colour: "#FF7A1A" });
+    await archiveCategory(db, first);
+    await expect(saveCategory(db, { name: "Chores", colour: "#1FB34A" })).resolves.toBeTypeOf("string");
+  });
+
   it("levels up straight away when a count is lowered", async () => {
     const db = await createTestDb();
     const world = await buildWorld(db);

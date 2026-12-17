@@ -8,12 +8,19 @@ import { animations, awardEvents, awards, badges, categories, levelCelebrations,
 import { listDevices } from "@/auth/device";
 import type { Level, RewardTarget } from "@/domain/types";
 import { targetOf } from "@/server/awards";
+import { RecipeSchema, type Recipe } from "@/celebration/recipe";
 
 const DAY_MS = 86_400_000;
 const PACE_WINDOW_DAYS = 14;
 
 type Option = { id: string; name: string; colour: string };
-export type AnimationOption = { id: string; name: string; levelHint: Level; source: "prebuilt" | "generated" };
+export type AnimationOption = {
+  id: string;
+  name: string;
+  levelHint: Level;
+  source: "prebuilt" | "generated";
+  recipe: Recipe;
+};
 
 async function liveCategoryOptions(db: Db): Promise<Option[]> {
   return db
@@ -25,10 +32,16 @@ async function liveCategoryOptions(db: Db): Promise<Option[]> {
 
 async function animationOptions(db: Db): Promise<AnimationOption[]> {
   const rows = await db
-    .select({ id: animations.id, name: animations.name, levelHint: animations.levelHint, source: animations.source })
+    .select({
+      id: animations.id,
+      name: animations.name,
+      levelHint: animations.levelHint,
+      source: animations.source,
+      recipe: animations.recipe,
+    })
     .from(animations)
     .orderBy(asc(animations.levelHint), asc(animations.createdAt));
-  return rows.map((r) => ({ ...r, levelHint: r.levelHint as Level }));
+  return rows.map((r) => ({ ...r, levelHint: r.levelHint as Level, recipe: RecipeSchema.parse(r.recipe) }));
 }
 
 // ---------- Badges ----------

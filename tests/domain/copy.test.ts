@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { awardForecast, badgeCount, ordinal } from "@/domain/copy";
+import { awardForecast, badgeCount, levelForecast, ordinal } from "@/domain/copy";
 
 describe("awardForecast", () => {
   it("names the reward a badge will unlock", () => {
@@ -46,5 +46,31 @@ describe("badgeCount", () => {
   });
   it("can say 'n of m' for progress", () => {
     expect(badgeCount(5, { categoryName: "Bedtime", level: null }, 4)).toBe("4 of 5 Bedtime badges");
+  });
+});
+
+describe("levelForecast", () => {
+  it("matches the design sentence at two badges a day", () => {
+    expect(levelForecast("Bedtime", 2, 5, 4)).toBe(
+      "At about 2 Bedtime badges a day, the first Level 2 lands in 3 days and the first Level 3 in about 2 weeks.",
+    );
+  });
+
+  it("says one badge and one day in the singular", () => {
+    expect(levelForecast("Teeth", 1, 1, 7)).toBe(
+      "At about 1 Teeth badge a day, the first Level 2 lands in 1 day and the first Level 3 in 7 days.",
+    );
+  });
+
+  it("talks in weeks when badges come slowly", () => {
+    expect(levelForecast("Kindness", 3 / 7, 4, 10)).toBe(
+      "At about 3 Kindness badges a week, the first Level 2 lands in about 2 weeks and the first Level 3 in about 3 months.",
+    );
+  });
+
+  it("waits for some history before forecasting", () => {
+    expect(levelForecast("Chores", 0, 5, 4)).toBe(
+      "Once Chores badges start coming in, this shows how soon the first Level 2 and Level 3 land.",
+    );
   });
 });

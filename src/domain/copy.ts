@@ -38,3 +38,26 @@ export function badgeCount(required: number, subject: BadgeCountSubject, progres
   const amount = progress === undefined ? `${required}` : `${progress} of ${required}`;
   return `${amount} ${name} ${required === 1 ? "badge" : "badges"}`;
 }
+
+/** "3 days", "about 2 weeks", "about 3 months" — rough on purpose; it's a forecast. */
+function roughDuration(days: number): string {
+  if (days <= 7) return `${days} ${days === 1 ? "day" : "days"}`;
+  if (days <= 56) return `about ${Math.ceil(days / 7)} weeks`;
+  return `about ${Math.max(2, Math.round(days / 30))} months`;
+}
+
+/**
+ * The hint under the Levels table: how soon, at the recent pace, a child
+ * starting from nothing would reach Level 2 and Level 3 in a category.
+ */
+export function levelForecast(categoryName: string, perDay: number, l1ToL2: number, l2ToL3: number): string {
+  if (!(perDay > 0)) {
+    return `Once ${categoryName} badges start coming in, this shows how soon the first Level 2 and Level 3 land.`;
+  }
+  const weekly = perDay < 1;
+  const rate = Math.max(1, Math.round(weekly ? perDay * 7 : perDay));
+  const pace = `${rate} ${categoryName} ${rate === 1 ? "badge" : "badges"} a ${weekly ? "week" : "day"}`;
+  const toL2 = roughDuration(Math.ceil(l1ToL2 / perDay));
+  const toL3 = roughDuration(Math.ceil((l1ToL2 * l2ToL3) / perDay));
+  return `At about ${pace}, the first Level 2 lands in ${toL2} and the first Level 3 in ${toL3}.`;
+}
