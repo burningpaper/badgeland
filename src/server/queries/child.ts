@@ -227,18 +227,24 @@ export type ChildBadge = {
   locked: boolean;
 };
 
-/** Every badge there is to earn (locked until earned), plus level-up badges once the child has one. */
+/**
+ * Every badge there is to earn (locked until earned), plus level-up badges
+ * once the child has one. Anything the child has earned stays in their
+ * collection even after a grown-up archives the badge or its category.
+ */
 export async function getChildBadges(db: Db, categoryId?: string): Promise<ChildBadge[]> {
   const view = childView(await standingAwards(db));
-  const cats = await liveCategories(db);
-  const badgeRows = (await allBadges(db)).filter((b) => !b.archivedAt);
+  const cats = await db.select().from(categories).orderBy(asc(categories.sortOrder), asc(categories.name));
+  const badgeRows = await allBadges(db);
   const times = (badgeId: string) => view.collected.filter((a) => a.badgeId === badgeId).length;
+  const shown = (b: (typeof badgeRows)[number], category: Category) =>
+    times(b.id) > 0 || (!b.isRollup && !b.archivedAt && !category.archivedAt);
 
   return cats
     .filter((c) => !categoryId || c.id === categoryId)
     .flatMap((category) =>
       badgeRows
-        .filter((b) => b.categoryId === category.id && (!b.isRollup || times(b.id) > 0))
+        .filter((b) => b.categoryId === category.id && shown(b, category))
         .map((b) => ({
           id: b.id,
           name: b.name,

@@ -1,0 +1,235 @@
+import { describe, expect, it } from "vitest";
+import { and, eq, isNotNull } from "drizzle-orm";
+import { createTestDb } from "../helpers/test-db";
+import { addReward, awardTimes, buildWorld, minute } from "../helpers/fixtures";
+import { archiveBadge, saveBadge } from "@/server/admin/badges";
+import { archiveCategory, saveCategory, saveLevels } from "@/server/admin/categories";
+import { archiveReward, saveReward } from "@/server/admin/rewards";
+import { changePasscode } from "@/server/admin/settings";
+import { installPrebuiltAnimations, saveGeneratedAnimation, setLevelCelebration } from "@/server/animations";
+import { getAdminBadges, getAdminCategories, getAdminRewards } from "@/server/queries/admin";
+import { getAwardScreen } from "@/server/queries/parent";
+import { getChildBadges, getPendingCelebrations } from "@/server/queries/child";
+import { collectAward } from "@/server/collect";
+import { attemptPasscode } from "@/auth/passcode";
+import { awards, badges, levelCelebrations, rewards, rewardUnlocks } from "@/db/schema";
+import { ValidationError } from "@/server/errors";
+import { PREBUILT } from "@/celebration/prebuilt";
+import type { Db } from "@/db/client";
+
+const badgeInput = (categoryId: string, extra: Record<string, unknown> = {}) => ({
+  name: "Shoes on",
+  description: "Shoes on before the timer ends.",
+  categoryId,
+  level: 1,
+  iconSvg: null,
+  iconPrompt: null,
+  animationId: null,
+  kind: "daily",
+  dailyLimit: 1,
+  ...extra,
+});
+
+async function collectAll(db: Db) {
+  for (const item of await getPendingCelebrations(db)) if (item.kind === "badge") await collectAward(db, item.awardId);
+}
+
+describe("saveBadge", () => {
+  it("creates a badge in its category's colour unless told otherwise", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    const id = await saveBadge(db, badgeInput(world.categoryId));
+    const [row] = await db.select().from(badges).where(eq(badges.id, id));
+    expect(row).toMatchObject({ name: "Shoes on", colour: "#1A7BFF", kind: "daily", dailyLimit: 1, isRollup: false });
+
+    const pink = await saveBadge(db, badgeInput(world.categoryId, { name: "Pink", colour: "#E91E63" }));
+    expect((await db.select().from(badges).where(eq(badges.id, pink)))[0].colour).toBe("#E91E63");
+  });
+
+  it.each([
+    [{ name: "  " }, "Give the badge a name."],
+    [{ name: "x".repeat(41) }, "Badge names can be up to 40 characters."],
+    [{ colour: "purple" }, "Pick a colour."],
+    [{ level: 4 }, "Level must be 1, 2 or 3."],
+    [{ kind: "daily", dailyLimit: null }, "Say how many times a day it can be earned."],
+    [{ kind: "perennial", dailyLimit: 2 }, "An anytime badge has no daily limit."],
+    [{ dailyLimit: 11 }, "A daily badge can be earned up to 10 times a day."],
+    [{ description: "y".repeat(201) }, "Keep “How you earn this” under 200 characters."],
+  ])("rejects %o with a friendly message", async (change, message) => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    await expect(saveBadge(db, badgeInput(world.categoryId, change))).rejects.toThrow(new ValidationError(message));
+  });
+
+  it("refuses an unknown or archived category", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    await expect(saveBadge(db, badgeInput("00000000-0000-4000-8000-000000000000"))).rejects.toThrow(ValidationError);
+    await archiveCategory(db, world.categoryId);
+    await expect(saveBadge(db, badgeInput(world.categoryId))).rejects.toThrow(ValidationError);
+  });
+
+  it("won't change a badge's level once it has been earned", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    const id = await saveBadge(db, badgeInput(world.categoryId, { kind: "perennial", dailyLimit: null }));
+    await saveBadge(db, badgeInput(world.categoryId, { id, kind: "perennial", dailyLimit: null, level: 2 }));
+    await awardTimes(db, id, 1);
+    await expect(
+      saveBadge(db, badgeInput(world.categoryId, { id, kind: "perennial", dailyLimit: null, level: 1 })),
+    ).rejects.toThrow(new ValidationError("Level can't change once a badge has been earned"));
+    // Other edits are still fine.
+    await saveBadge(db, badgeInput(world.categoryId, { id, kind: "perennial", dailyLimit: null, level: 2, name: "Renamed" }));
+    expect((await db.select().from(badges).where(eq(badges.id, id)))[0].name).toBe("Renamed");
+  });
+
+  it("lets a level-up badge be restyled but not moved, re-levelled or archived", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    const restyle = { id: world.l2BadgeId, level: 2, kind: "perennial", dailyLimit: null };
+    await saveBadge(db, badgeInput(world.categoryId, { ...restyle, name: "Chores Champion", colour: "#00897B" }));
+    expect((await db.select().from(badges).where(eq(badges.id, world.l2BadgeId)))[0]).toMatchObject({
+      name: "Chores Champion",
+      colour: "#00897B",
+      isRollup: true,
+    });
+    await expect(saveBadge(db, badgeInput(world.categoryId, { ...restyle, level: 3 }))).rejects.toThrow(ValidationError);
+    await expect(saveBadge(db, badgeInput(world.categoryId, { ...restyle, kind: "daily", dailyLimit: 1 }))).rejects.toThrow(
+      ValidationError,
+    );
+    await expect(archiveBadge(db, world.l2BadgeId)).rejects.toThrow(ValidationError);
+  });
+});
+
+describe("archiving", () => {
+  it("hides an archived badge from admin and the award screen but keeps it in the child's collection", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    await awardTimes(db, world.tidy, 1);
+    await collectAll(db);
+    await archiveBadge(db, world.tidy);
+
+    expect((await getAdminBadges(db)).badges.map((b) => b.id)).not.toContain(world.tidy);
+    expect((await getAwardScreen(db, minute(30))).badges.map((b) => b.id)).not.toContain(world.tidy);
+    expect((await getChildBadges(db)).find((b) => b.id === world.tidy)).toMatchObject({ times: 1, locked: false });
+  });
+
+  it("archives a category's badges and rewards with it, keeping what was earned", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    const rewardId = await addReward(db, { target: { type: "category", categoryId: world.categoryId, level: null }, requiredCount: 5 });
+    await awardTimes(db, world.tidy, 1);
+    await collectAll(db);
+    await archiveCategory(db, world.categoryId);
+
+    const live = await db.select().from(badges).where(eq(badges.categoryId, world.categoryId));
+    expect(live.every((b) => b.archivedAt !== null)).toBe(true);
+    expect((await db.select().from(rewards).where(eq(rewards.id, rewardId)))[0].archivedAt).not.toBeNull();
+    expect((await getAdminCategories(db)).categories).toEqual([]);
+    expect((await getChildBadges(db)).map((b) => b.name)).toEqual(["Tidy room"]);
+  });
+});
+
+describe("categories and levels", () => {
+  it("creates a category with its two level-up badges, and renames them with it", async () => {
+    const db = await createTestDb();
+    const id = await saveCategory(db, { name: "Garden", colour: "#1FB34A" });
+    await saveCategory(db, { id, name: "Outdoors", colour: "#1FB34A" });
+    const rollups = await db.select().from(badges).where(and(eq(badges.categoryId, id), eq(badges.isRollup, true)));
+    expect(rollups.map((b) => b.name).sort()).toEqual(["Outdoors Level 2", "Outdoors Level 3"]);
+    await expect(saveCategory(db, { name: "", colour: "#1FB34A" })).rejects.toThrow(new ValidationError("Give the category a name."));
+  });
+
+  it("levels up straight away when a count is lowered", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    await awardTimes(db, world.tidy, 3);
+    await saveLevels(db, [{ categoryId: world.categoryId, l1ToL2: 3, l2ToL3: 4 }]);
+    const levelUps = await db.select().from(awards).where(eq(awards.badgeId, world.l2BadgeId));
+    expect(levelUps).toHaveLength(1);
+    await expect(saveLevels(db, [{ categoryId: world.categoryId, l1ToL2: 0, l2ToL3: 4 }])).rejects.toThrow(ValidationError);
+  });
+
+  it("swaps the level-up celebration and stores generated animations only when valid", async () => {
+    const db = await createTestDb();
+    await installPrebuiltAnimations(db);
+    const id = await saveGeneratedAnimation(db, { name: "Teal starburst", prompt: "Teal starburst, drum roll", recipe: PREBUILT[3].recipe });
+    await setLevelCelebration(db, 2, id);
+    const [row] = await db.select().from(levelCelebrations).where(eq(levelCelebrations.level, 2));
+    expect(row.animationId).toBe(id);
+    await expect(
+      saveGeneratedAnimation(db, { name: "Bad", prompt: "x", recipe: { ...PREBUILT[0].recipe, effects: [] } }),
+    ).rejects.toThrow(ValidationError);
+    await expect(setLevelCelebration(db, 3, "00000000-0000-4000-8000-000000000000")).rejects.toThrow(ValidationError);
+  });
+});
+
+describe("saveReward", () => {
+  const rewardInput = (target: unknown, extra: Record<string, unknown> = {}) => ({
+    name: "Sticker",
+    description: "A shiny sticker.",
+    iconSvg: null,
+    iconPrompt: null,
+    requiredCount: 3,
+    repeatable: false,
+    target,
+    ...extra,
+  });
+
+  it("targets a specific badge or a category, optionally at one level", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    const a = await saveReward(db, rewardInput({ type: "badge", badgeId: world.teeth }));
+    const b = await saveReward(db, rewardInput({ type: "category", categoryId: world.categoryId, level: 2 }));
+    const rows = await db.select().from(rewards);
+    expect(rows.find((r) => r.id === a)).toMatchObject({ targetType: "badge", targetBadgeId: world.teeth, colour: "#FF7A1A" });
+    expect(rows.find((r) => r.id === b)).toMatchObject({ targetType: "category", levelFilter: 2 });
+    const { rewards: listed } = await getAdminRewards(db);
+    expect(listed.map((r) => r.summary)).toEqual(["3 Teeth badges · once", "3 Level 2 badges in Chores · once"]);
+  });
+
+  it.each([
+    [{ requiredCount: 0 }, "A reward needs at least 1 badge."],
+    [{ requiredCount: 501 }, "A reward can need up to 500 badges."],
+    [{ name: "" }, "Give the reward a name."],
+  ])("rejects %o", async (change, message) => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    await expect(saveReward(db, rewardInput({ type: "badge", badgeId: world.teeth }, change))).rejects.toThrow(
+      new ValidationError(message),
+    );
+  });
+
+  it("refuses a target that doesn't exist or is archived", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    await archiveBadge(db, world.teeth);
+    await expect(saveReward(db, rewardInput({ type: "badge", badgeId: world.teeth }))).rejects.toThrow(ValidationError);
+    await expect(
+      saveReward(db, rewardInput({ type: "category", categoryId: "00000000-0000-4000-8000-000000000000", level: null })),
+    ).rejects.toThrow(ValidationError);
+  });
+
+  it("unlocks straight away when the requirement is lowered, and never takes an unlock back", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db, { l1ToL2: null });
+    const id = await saveReward(db, rewardInput({ type: "badge", badgeId: world.tidy }, { requiredCount: 5 }));
+    await awardTimes(db, world.tidy, 2);
+    await saveReward(db, rewardInput({ type: "badge", badgeId: world.tidy }, { id, requiredCount: 2 }));
+    expect(await db.select().from(rewardUnlocks).where(eq(rewardUnlocks.rewardId, id))).toHaveLength(1);
+    await saveReward(db, rewardInput({ type: "badge", badgeId: world.tidy }, { id, requiredCount: 10 }));
+    expect(await db.select().from(rewardUnlocks).where(eq(rewardUnlocks.rewardId, id))).toHaveLength(1);
+    await archiveReward(db, id);
+    expect(await db.select().from(rewards).where(and(eq(rewards.id, id), isNotNull(rewards.archivedAt)))).toHaveLength(1);
+  });
+});
+
+describe("changePasscode", () => {
+  it("replaces the code and refuses anything but five digits", async () => {
+    const db = await createTestDb();
+    await buildWorld(db);
+    await changePasscode(db, "11223");
+    expect(await attemptPasscode(db, "11223")).toEqual({ ok: true });
+    await expect(changePasscode(db, "123")).rejects.toThrow(ValidationError);
+  });
+});

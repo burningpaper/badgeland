@@ -3,9 +3,14 @@
  * and one Level 3 — which are what roll-ups award. They're created with the
  * category so a parent never has to wire them up by hand.
  */
-import type { DbOrTx } from "@/db/client";
-import { badges, categories } from "@/db/schema";
+import { and, eq, inArray, isNull, max, or } from "drizzle-orm";
+import type { Db, DbOrTx } from "@/db/client";
+import { badges, categories, rewards, type Category } from "@/db/schema";
 import { SEED_ICONS } from "@/components/badge/icons";
+import { ValidationError } from "@/server/errors";
+import { reconcile } from "@/server/reconcile";
+import { bumpVersion } from "@/server/version";
+import { CategoryInput, LevelsInput, parseInput } from "./schemas";
 
 export type NewCategory = {
   name: string;
@@ -47,4 +52,83 @@ export async function createCategoryWithRollups(
 
   const [l2, l3] = await tx.insert(badges).values([rollup(2), rollup(3)]).returning({ id: badges.id });
   return { categoryId: category.id, l2BadgeId: l2.id, l3BadgeId: l3.id };
+}
+
+const DEFAULT_COUNTS = { l1ToL2: 5, l2ToL3: 4 };
+
+/** Create a category (with its level-up badges) or rename/recolour one. */
+export async function saveCategory(db: Db, raw: unknown): Promise<string> {
+  const input = parseInput(CategoryInput, raw);
+  return db.transaction(async (tx) => {
+    let categoryId: string;
+    if (input.id) {
+      const [existing] = await tx.select().from(categories).where(eq(categories.id, input.id));
+      if (!existing || existing.archivedAt) throw new ValidationError("That category could not be found.");
+      await tx.update(categories).set({ name: input.name, colour: input.colour }).where(eq(categories.id, existing.id));
+      await restyleRollups(tx, existing, input);
+      categoryId = existing.id;
+    } else {
+      const [{ highest }] = await tx.select({ highest: max(categories.sortOrder) }).from(categories);
+      const created = await createCategoryWithRollups(tx, {
+        name: input.name,
+        colour: input.colour,
+        ...DEFAULT_COUNTS,
+        sortOrder: (highest ?? -1) + 1,
+      });
+      categoryId = created.categoryId;
+    }
+    await bumpVersion(tx);
+    return categoryId;
+  });
+}
+
+/**
+ * Keep the level-up badges in step with a renamed or recoloured category —
+ * but only where the parent hasn't customised them already.
+ */
+async function restyleRollups(tx: DbOrTx, before: Category, after: { name: string; colour: string }) {
+  for (const level of [2, 3] as const) {
+    const [rollup] = await tx
+      .select()
+      .from(badges)
+      .where(and(eq(badges.categoryId, before.id), eq(badges.isRollup, true), eq(badges.level, level)));
+    if (!rollup) continue;
+    const changes: Partial<typeof badges.$inferInsert> = {};
+    if (rollup.name === `${before.name} Level ${level}`) changes.name = `${after.name} Level ${level}`;
+    if (rollup.colour === before.colour) changes.colour = after.colour;
+    if (Object.keys(changes).length > 0) await tx.update(badges).set(changes).where(eq(badges.id, rollup.id));
+  }
+}
+
+/** Archive a category with all its badges and the rewards that count them. History stays. */
+export async function archiveCategory(db: Db, categoryId: string, now: Date = new Date()): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [category] = await tx.select().from(categories).where(eq(categories.id, categoryId));
+    if (!category) throw new ValidationError("That category could not be found.");
+    if (category.archivedAt) return;
+    const own = await tx.select({ id: badges.id }).from(badges).where(eq(badges.categoryId, categoryId));
+    await tx.update(categories).set({ archivedAt: now }).where(eq(categories.id, categoryId));
+    await tx.update(badges).set({ archivedAt: now }).where(and(eq(badges.categoryId, categoryId), isNull(badges.archivedAt)));
+    const targetsThis = or(
+      eq(rewards.targetCategoryId, categoryId),
+      own.length > 0 ? inArray(rewards.targetBadgeId, own.map((b) => b.id)) : undefined,
+    );
+    await tx.update(rewards).set({ archivedAt: now }).where(and(targetsThis, isNull(rewards.archivedAt)));
+    await bumpVersion(tx);
+  });
+}
+
+/** Save every category's level-up counts, then let anything now earned happen straight away. */
+export async function saveLevels(db: Db, raw: unknown, now: Date = new Date()): Promise<void> {
+  const rows = parseInput(LevelsInput, raw);
+  await db.transaction(async (tx) => {
+    for (const row of rows) {
+      await tx
+        .update(categories)
+        .set({ l1ToL2Count: row.l1ToL2, l2ToL3Count: row.l2ToL3 })
+        .where(and(eq(categories.id, row.categoryId), isNull(categories.archivedAt)));
+    }
+    await bumpVersion(tx);
+  });
+  await reconcile(db, now);
 }
