@@ -7,6 +7,7 @@
  * WebAssembly — persisted under .data/, so the app runs with zero setup.
  * Production without DATABASE_URL is a configuration mistake, so it fails loudly.
  */
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { Pool } from "@neondatabase/serverless";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
@@ -23,7 +24,11 @@ export const MIGRATIONS_FOLDER = path.join(process.cwd(), "drizzle");
 let cached: Promise<Db> | undefined;
 
 export function getDb(): Promise<Db> {
-  cached ??= connect();
+  // A failed connection is not cached, so the next request can try again.
+  cached ??= connect().catch((error: unknown) => {
+    cached = undefined;
+    throw error;
+  });
   return cached;
 }
 
@@ -43,7 +48,9 @@ async function connectLocalPglite(): Promise<Db> {
   const { PGlite } = await import("@electric-sql/pglite");
   const { drizzle } = await import("drizzle-orm/pglite");
   const { migrate } = await import("drizzle-orm/pglite/migrator");
-  const client = new PGlite(path.join(process.cwd(), ".data", "pglite"));
+  const dataDir = path.join(process.cwd(), ".data", "pglite");
+  mkdirSync(path.dirname(dataDir), { recursive: true }); // PGlite only creates the last folder
+  const client = new PGlite(dataDir);
   const db = drizzle({ client, schema });
   await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
   return db as unknown as Db;

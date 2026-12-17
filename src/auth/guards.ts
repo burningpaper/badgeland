@@ -6,10 +6,25 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getDb } from "@/db/client";
+import { connection } from "next/server";
+import { getDb, type Db } from "@/db/client";
 import { hasPasscode } from "./passcode";
 import { DEVICE_COOKIE, PARENT_COOKIE, readParentSession } from "./session";
 import { verifyDevice } from "./device";
+
+/**
+ * The database, for code running inside a request. `connection()` tells Next
+ * the page depends on live data, so it never tries to prerender it at build
+ * time (when there may be no database to talk to).
+ */
+export async function requestDb(): Promise<Db> {
+  await connection();
+  return getDb();
+}
+
+export async function isSetUp(): Promise<boolean> {
+  return hasPasscode(await requestDb());
+}
 
 export async function isParent(): Promise<boolean> {
   const token = (await cookies()).get(PARENT_COOKIE)?.value;
@@ -18,11 +33,11 @@ export async function isParent(): Promise<boolean> {
 
 export async function isPairedDevice(): Promise<boolean> {
   const token = (await cookies()).get(DEVICE_COOKIE)?.value;
-  return verifyDevice(await getDb(), token);
+  return verifyDevice(await requestDb(), token);
 }
 
 async function requireSetUp(): Promise<void> {
-  if (!(await hasPasscode(await getDb()))) redirect("/setup");
+  if (!(await isSetUp())) redirect("/setup");
 }
 
 export async function requireParent(): Promise<void> {
