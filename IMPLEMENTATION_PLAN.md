@@ -85,7 +85,7 @@ tests/helpers/test-db.ts, tests/domain/*, tests/server/*, tests/auth/*,
 ## Stage 0: Foundation
 Goal: A repo that builds, has the schema migrated, and runs Vitest against an in-memory Postgres.
 Success Criteria: `npm run build`, `npm test` and `npm run lint` pass. A test can insert and read every table through `createTestDb()`.
-Status: Not Started
+Status: Complete
 
 ### Task 0.1: Scaffold, git, tooling
 
@@ -115,7 +115,7 @@ Status: Not Started
 ## Stage 1: Domain rules (pure)
 Goal: Every rule in spec §5 is a tested pure function.
 Success Criteria: `tests/domain/*` pass with no DB.
-Status: Not Started
+Status: Complete
 
 ### Task 1.1: Roll-up planning and reward maths
 
@@ -171,7 +171,7 @@ awardForecast(childName: string, categoryName: string, nthInCategory: number,
 ## Stage 2: Award engine (DB)
 Goal: Awarding, roll-up cascade, unlocks, undo, collect, deliver and reconcile all happen in single transactions.
 Success Criteria: `tests/server/*` pass on PGlite, including Review Focus 1–3.
-Status: Not Started
+Status: Complete
 
 ### Task 2.1: Seed data and fixtures
 
@@ -256,7 +256,7 @@ Undo is allowed only when all of these hold: no award in the event has `collecte
 ## Stage 3: Auth
 Goal: First-run passcode setup, a parent session with idle lock, rate limiting, device pairing and a reset script.
 Success Criteria: `tests/auth/*` pass. Unpaired devices are redirected to `/pair`, and `/parent/*` without a session goes to `/parent/login`.
-Status: Not Started
+Status: Complete
 
 ### Task 3.1: Passcode and lockout
 
@@ -309,7 +309,7 @@ Guards live in server components, not middleware, because they need the DB. `(ch
 ## Stage 4: Design system
 Goal: The design's tokens and plastic components exist as reusable React components that match the screenshots.
 Success Criteria: A `/dev/kitchen-sink` page (removed in Stage 10) shows badges at all three levels in every plastic colour, locked badges, buttons, pills, a progress bar, panels and the passcode pad on both themes. It's checked against the design visually with headless Chrome screenshots.
-Status: Not Started
+Status: Complete
 
 ### Task 4.1: Tokens and components
 
@@ -333,7 +333,7 @@ SEED_ICONS: Record<'rocket'|'train'|'car'|'dino'|'planet'|'star'|'moon'|'heart'|
 ## Stage 5: Parent view
 Goal: The Award a badge and Rewards and log screens work end to end against the DB.
 Success Criteria: A parent can log in, award a badge with a note, see the forecast, undo before collection, mark a reward delivered and lock out. Daily-capped badges are disabled.
-Status: Not Started
+Status: Complete
 
 ### Task 5.1: Parent queries and actions
 
@@ -369,7 +369,7 @@ type ActionResult = { ok: true } | { ok: false; message: string } // friendly co
 ## Stage 6: Child view
 Goal: The Progress, My badges and Rewards screens built from **collected** data only, with live sync.
 Success Criteria: An award made in another browser shows as a pending collect within ~5s without a reload. Uncollected awards never change the child's numbers.
-Status: Not Started
+Status: Complete
 
 ### Task 6.1: Child queries
 
@@ -406,7 +406,7 @@ getPendingCelebrations(db): Promise<Array<
 ## Stage 7: Celebrations
 Goal: The collect and reward-unlocked moments play recipe-driven, escalating animations with optional sound.
 Success Criteria: The Collect, then roll-up, then reward sequence plays in order and marks each item collected or celebrated. With reduced motion, static versions still show and the buttons still work.
-Status: Not Started
+Status: Complete
 
 ### Task 7.1: Recipe schema and prebuilt library
 
@@ -446,7 +446,7 @@ REWARD_RECIPE: Recipe  // Sunshine background confetti per "Child · Reward unlo
 ## Stage 8: Admin
 Goal: Full configuration of badges, categories, levels and rewards, with the passcode change and paired devices.
 Success Criteria: Every field in the design's three admin screens, plus the spec additions (colour on badges and rewards, specific-badge reward target, paired devices), saves and validates. Saves call `reconcile`.
-Status: Not Started
+Status: Complete
 
 ### Task 8.1: Admin services and validation
 
@@ -493,7 +493,7 @@ These rules come from spec §5, §6 and Review Focus 3. Changing the `level` of 
 ## Stage 9: Claude generation
 Goal: The Generate, Try again and Preview buttons produce white-silhouette SVG icons and validated recipes. They're stored once on save.
 Success Criteria: Generation works with a real key. Tests cover sanitising and failure modes with a mocked client. Nothing is generated at award time.
-Status: Not Started
+Status: Complete
 
 ### Task 9.1: SVG sanitiser
 
@@ -533,7 +533,7 @@ Read the claude-api skill's `typescript/claude-api/README.md` first. Use `claude
 ## Stage 10: Hardening, e2e, deploy readiness
 Goal: Proven end to end on iPad viewports, documented and ready for Vercel + Neon.
 Success Criteria: `npm test`, `npm run test:e2e`, `npm run lint` and `npm run build` all pass. The README deploy steps are complete. The kitchen-sink page is removed. A whole-branch code review is done.
-Status: Not Started
+Status: Complete
 
 ### Task 10.1: Playwright journeys
 
