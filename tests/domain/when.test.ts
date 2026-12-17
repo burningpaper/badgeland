@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayLabel, whenLabel } from "@/domain/when";
+import { childWhen, dayLabel, whenLabel } from "@/domain/when";
 
 // Thursday 17 Dec 2026, 20:00 in London (UTC+0 in winter).
 const now = new Date(Date.UTC(2026, 11, 17, 20, 0));
@@ -28,5 +28,15 @@ describe("dayLabel", () => {
     expect(dayLabel(at(16, 9), now, "Europe/London")).toBe("yesterday");
     expect(dayLabel(at(15, 9), now, "Europe/London")).toBe("Tuesday");
     expect(dayLabel(at(9, 9), now, "Europe/London")).toBe("9 Dec");
+  });
+});
+
+describe("childWhen", () => {
+  it("uses words a child knows", () => {
+    expect(childWhen(at(17, 8), now, "Europe/London")).toBe("Today");
+    expect(childWhen(at(16, 19, 30), now, "Europe/London")).toBe("Last night");
+    expect(childWhen(at(16, 9), now, "Europe/London")).toBe("Yesterday");
+    expect(childWhen(at(15, 9), now, "Europe/London")).toBe("Tuesday");
+    expect(childWhen(at(9, 9), now, "Europe/London")).toBe("9 Dec");
   });
 });

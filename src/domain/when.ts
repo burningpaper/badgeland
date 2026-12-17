@@ -29,3 +29,12 @@ export function dayLabel(at: Date, now: Date, timeZone: string): string {
   if (ago > 1 && ago < 7) return format(at, timeZone, { weekday: "long" });
   return format(at, timeZone, { day: "numeric", month: "short" });
 }
+
+/** For the child: "Today", "Last night" (after 5pm yesterday), "Yesterday", "Tuesday", "9 Dec". */
+export function childWhen(at: Date, now: Date, timeZone: string): string {
+  const ago = daysAgo(at, now, timeZone);
+  if (ago === 0) return "Today";
+  if (ago === 1) return new TZDate(at, timeZone).getHours() >= 17 ? "Last night" : "Yesterday";
+  if (ago > 1 && ago < 7) return format(at, timeZone, { weekday: "long" });
+  return format(at, timeZone, { day: "numeric", month: "short" });
+}
