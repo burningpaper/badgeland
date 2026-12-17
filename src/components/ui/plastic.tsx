@@ -14,17 +14,22 @@ const TONE_VARS: Record<Exclude<Tone, "ghost" | "danger">, CSSProperties> = {
   rocket: { "--b": PLASTIC.rocket.base, "--c": PLASTIC.rocket.shadow } as CSSProperties,
 };
 
-const SIZE: Record<"sm" | "md" | "lg", string> = {
-  sm: "min-h-11 px-4 text-[15px] rounded-[14px]",
-  md: "min-h-12 px-6 text-[17px] rounded-[14px]",
-  lg: "min-h-[60px] px-10 text-[19px] rounded-full",
-};
+type Size = "sm" | "md" | "lg";
+type Shape = "pill" | "box";
 
-export function plasticButtonClass(tone: Tone, size: "sm" | "md" | "lg" = "md", light = true): string {
+const SIZE: Record<Size, string> = {
+  sm: "min-h-11 px-4 text-[15px]",
+  md: "min-h-12 px-6 text-[17px]",
+  lg: "min-h-[60px] px-10 text-[19px]",
+};
+const SHAPE: Record<Shape, string> = { pill: "rounded-full", box: "rounded-[14px]" };
+
+export function plasticButtonClass(tone: Tone, size: Size = "md", light = true, shape?: Shape): string {
   const base = [
     "inline-flex items-center justify-center gap-2 font-extrabold transition duration-150 select-none",
     "disabled:cursor-not-allowed disabled:opacity-50",
     SIZE[size],
+    SHAPE[shape ?? (size === "lg" ? "pill" : "box")],
   ].join(" ");
   if (tone === "ghost") {
     return `${base} border-2 border-line bg-white text-ink hover:border-select hover:text-select active:scale-[0.98]`;
@@ -37,26 +42,26 @@ export function plasticButtonClass(tone: Tone, size: "sm" | "md" | "lg" = "md", 
   return `${base} sw ${light ? "sw-light" : ""} ${text} ${lift}`;
 }
 
-type ButtonProps = ComponentProps<"button"> & { tone?: Tone; size?: "sm" | "md" | "lg"; onDark?: boolean };
+type ButtonProps = ComponentProps<"button"> & { tone?: Tone; size?: Size; shape?: Shape; onDark?: boolean };
 
-export function PlasticButton({ tone = "sunshine", size = "md", onDark = false, className, style, ...rest }: ButtonProps) {
+export function PlasticButton({ tone = "sunshine", size = "md", shape, onDark = false, className, style, ...rest }: ButtonProps) {
   const toneStyle = tone === "sunshine" || tone === "rocket" ? TONE_VARS[tone] : undefined;
   return (
     <button
-      className={`${plasticButtonClass(tone, size, !onDark)} ${className ?? ""}`}
+      className={`${plasticButtonClass(tone, size, !onDark, shape)} ${className ?? ""}`}
       style={{ ...toneStyle, ...style }}
       {...rest}
     />
   );
 }
 
-type LinkButtonProps = ComponentProps<typeof Link> & { tone?: Tone; size?: "sm" | "md" | "lg"; onDark?: boolean };
+type LinkButtonProps = ComponentProps<typeof Link> & { tone?: Tone; size?: Size; shape?: Shape; onDark?: boolean };
 
-export function PlasticLink({ tone = "sunshine", size = "md", onDark = false, className, style, ...rest }: LinkButtonProps) {
+export function PlasticLink({ tone = "sunshine", size = "md", shape, onDark = false, className, style, ...rest }: LinkButtonProps) {
   const toneStyle = tone === "sunshine" || tone === "rocket" ? TONE_VARS[tone] : undefined;
   return (
     <Link
-      className={`${plasticButtonClass(tone, size, !onDark)} ${className ?? ""}`}
+      className={`${plasticButtonClass(tone, size, !onDark, shape)} ${className ?? ""}`}
       style={{ ...toneStyle, ...style }}
       {...rest}
     />

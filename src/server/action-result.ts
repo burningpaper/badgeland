@@ -9,7 +9,7 @@ import { DomainError } from "./errors";
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
-export const SIGNED_OUT: ActionResult = {
+export const SIGNED_OUT: { ok: false; message: string } = {
   ok: false,
   message: "Your grown-up session has ended. Unlock again to carry on.",
 };

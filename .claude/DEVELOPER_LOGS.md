@@ -33,3 +33,13 @@ The keypad taught a small lesson. Its first draft read the digits from React sta
 Two framework snags fell out of running the real thing. PGlite finds its WebAssembly beside its own files, which breaks once Next bundles it, so it is listed as a server-external package. And the production build tried to prerender the home page, reaching for a database at build time; pages now get the database through `requestDb()`, which calls `connection()` first so Next knows to wait for a real request.
 
 First-run setup, parent sign-in and device pairing all now work end to end in a browser: name, code, confirm, cookies set, redirected.
+
+## 2026-12-17 — The grown-up screens (Stage 5)
+
+The award screen's job is to make a parent confident *before* they tap. So every card says whether today's allowance is used ("Daily · earned today" greys it out), and the detail panel forecasts the consequence in plain words: "This will be Sam's 5th Bedtime badge. It unlocks Movie night pick." That forecast is honest about level-ups — it imagines the award, then imagines the Level 2 it would trigger, and only then asks which rewards tip over. A reward that only a level-up can unlock is still promised correctly.
+
+Mis-taps get two safety nets. A toast with Undo appears straight after every award, and the log keeps Undo on each row for as long as it is still fair — until the child collects, a reward is delivered, or a later level-up has used the badge. Rather than answer "can this be undone?" with four queries per row, the rules now run in bulk for the whole page; `canUndo` is a thin wrapper over the same function, so there is one rulebook.
+
+On a phone the detail panel becomes a bottom sheet; on the iPad it sits beside the grid as the design shows. The parent view locks itself after fifteen quiet minutes, matching the server session, because an iPad gets handed back to a child.
+
+Every parent button is a server action that re-checks the grown-up cookie itself — an action is a public endpoint, whatever page rendered it — and any failure arrives as a sentence, never a stack trace. Times are shown in the household's timezone, not the server's ("Today, 19:05"), which the tests pin with a Sydney-versus-London case.
