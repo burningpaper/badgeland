@@ -6,7 +6,7 @@ import path from "node:path";
 // everything else (domain rules, database services) runs in plain Node.
 export default defineConfig({
   plugins: [react()],
-  resolve: { alias: { "@": path.resolve(__dirname, "src") } },
+  resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
   test: {
     include: ["tests/**/*.test.{ts,tsx}"],
     environment: "node",

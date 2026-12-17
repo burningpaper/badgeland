@@ -1,0 +1,54 @@
+/**
+ * One database handle for the whole app.
+ *
+ * In production we talk to Neon over its WebSocket driver (which supports the
+ * interactive transactions the award engine relies on). In local development
+ * without a DATABASE_URL we fall back to PGlite — real Postgres compiled to
+ * WebAssembly — persisted under .data/, so the app runs with zero setup.
+ * Production without DATABASE_URL is a configuration mistake, so it fails loudly.
+ */
+import path from "node:path";
+import { Pool } from "@neondatabase/serverless";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { drizzle as drizzleNeon } from "drizzle-orm/neon-serverless";
+import * as schema from "./schema";
+
+export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
+
+export const MIGRATIONS_FOLDER = path.join(process.cwd(), "drizzle");
+
+let cached: Promise<Db> | undefined;
+
+export function getDb(): Promise<Db> {
+  cached ??= connect();
+  return cached;
+}
+
+async function connect(): Promise<Db> {
+  const url = process.env.DATABASE_URL;
+  if (url) {
+    const pool = new Pool({ connectionString: url });
+    return drizzleNeon({ client: pool, schema }) as unknown as Db;
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("DATABASE_URL is required in production");
+  }
+  return connectLocalPglite();
+}
+
+async function connectLocalPglite(): Promise<Db> {
+  const { PGlite } = await import("@electric-sql/pglite");
+  const { drizzle } = await import("drizzle-orm/pglite");
+  const { migrate } = await import("drizzle-orm/pglite/migrator");
+  const client = new PGlite(path.join(process.cwd(), ".data", "pglite"));
+  const db = drizzle({ client, schema });
+  await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+  return db as unknown as Db;
+}
+
+/** The settings table holds exactly one row (id = 1). Create it if it's missing. */
+export async function ensureSettings(db: Db): Promise<schema.Settings> {
+  await db.insert(schema.settings).values({ id: 1 }).onConflictDoNothing();
+  const [row] = await db.select().from(schema.settings);
+  return row;
+}
