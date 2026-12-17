@@ -12,7 +12,7 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
-    "seed": "tsx src/db/seed.ts",
+    "seed": "tsx scripts/seed.ts",
     "reset-passcode": "tsx scripts/reset-passcode.ts"
   },
   "dependencies": {

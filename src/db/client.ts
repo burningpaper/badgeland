@@ -14,6 +14,9 @@ import { drizzle as drizzleNeon } from "drizzle-orm/neon-serverless";
 import * as schema from "./schema";
 
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
+/** A transaction handle; services accept either so they can be composed inside one transaction. */
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+export type DbOrTx = Db | Tx;
 
 export const MIGRATIONS_FOLDER = path.join(process.cwd(), "drizzle");
 
@@ -47,7 +50,7 @@ async function connectLocalPglite(): Promise<Db> {
 }
 
 /** The settings table holds exactly one row (id = 1). Create it if it's missing. */
-export async function ensureSettings(db: Db): Promise<schema.Settings> {
+export async function ensureSettings(db: DbOrTx): Promise<schema.Settings> {
   await db.insert(schema.settings).values({ id: 1 }).onConflictDoNothing();
   const [row] = await db.select().from(schema.settings);
   return row;
