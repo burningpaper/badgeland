@@ -9,6 +9,7 @@ import { and, count, eq, max } from "drizzle-orm";
 import type { Db, DbOrTx } from "@/db/client";
 import { animations, awards, badges, categories } from "@/db/schema";
 import { ValidationError } from "@/server/errors";
+import { safeIcon } from "./icon";
 import { bumpVersion } from "@/server/version";
 import { BadgeInput, parseInput } from "./schemas";
 
@@ -25,7 +26,7 @@ export async function saveBadge(db: Db, raw: unknown): Promise<string> {
     const fields = {
       name: input.name,
       description: input.description,
-      iconSvg: input.iconSvg,
+      iconSvg: safeIcon(input.iconSvg),
       iconPrompt: input.iconPrompt,
       colour: input.colour ?? category.colour,
       animationId: input.animationId,

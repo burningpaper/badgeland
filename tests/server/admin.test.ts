@@ -30,6 +30,11 @@ const badgeInput = (categoryId: string, extra: Record<string, unknown> = {}) => 
   ...extra,
 });
 
+const HOSTILE_ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><script>alert(1)</script><circle cx="50" cy="50" r="30" fill="red" onclick="alert(1)"/></svg>';
+const CLEAN_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="#fff"><circle cx="50" cy="50" r="30"/></svg>';
+const SMALL_GRID_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>';
+
 async function collectAll(db: Db) {
   for (const item of await getPendingCelebrations(db)) if (item.kind === "badge") await collectAward(db, item.awardId);
 }
@@ -44,6 +49,17 @@ describe("saveBadge", () => {
 
     const pink = await saveBadge(db, badgeInput(world.categoryId, { name: "Pink", colour: "#E91E63" }));
     expect((await db.select().from(badges).where(eq(badges.id, pink)))[0].colour).toBe("#E91E63");
+  });
+
+  it("sanitises the icon before saving it, and refuses one it can't make safe", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    const id = await saveBadge(db, badgeInput(world.categoryId, { iconSvg: HOSTILE_ICON }));
+    const [row] = await db.select().from(badges).where(eq(badges.id, id));
+    expect(row.iconSvg).toBe(CLEAN_ICON);
+    await expect(saveBadge(db, badgeInput(world.categoryId, { iconSvg: SMALL_GRID_ICON }))).rejects.toThrow(
+      new ValidationError("That icon couldn't be used. Try making another."),
+    );
   });
 
   it.each([
@@ -189,6 +205,17 @@ describe("saveReward", () => {
     repeatable: false,
     target,
     ...extra,
+  });
+
+  it("sanitises a reward's icon before saving it", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    const id = await saveReward(db, rewardInput({ type: "badge", badgeId: world.teeth }, { iconSvg: HOSTILE_ICON }));
+    const [row] = await db.select().from(rewards).where(eq(rewards.id, id));
+    expect(row.iconSvg).toBe(CLEAN_ICON);
+    await expect(
+      saveReward(db, rewardInput({ type: "badge", badgeId: world.teeth }, { iconSvg: SMALL_GRID_ICON })),
+    ).rejects.toThrow(new ValidationError("That icon couldn't be used. Try making another."));
   });
 
   it("targets a specific badge or a category, optionally at one level", async () => {

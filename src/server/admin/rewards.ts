@@ -8,6 +8,7 @@ import type { Db } from "@/db/client";
 import { badges, categories, rewards } from "@/db/schema";
 import { PLASTIC } from "@/domain/colour";
 import { ValidationError } from "@/server/errors";
+import { safeIcon } from "./icon";
 import { reconcile } from "@/server/reconcile";
 import { bumpVersion } from "@/server/version";
 import { parseInput, RewardInput } from "./schemas";
@@ -29,7 +30,7 @@ export async function saveReward(db: Db, raw: unknown, now: Date = new Date()): 
   const fields = {
     name: input.name,
     description: input.description,
-    iconSvg: input.iconSvg,
+    iconSvg: safeIcon(input.iconSvg),
     iconPrompt: input.iconPrompt,
     requiredCount: input.requiredCount,
     repeatable: input.repeatable,
