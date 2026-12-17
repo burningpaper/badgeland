@@ -144,3 +144,18 @@ Each reward now carries a `counts_from` moment, set when it's created and kept w
 The migration needed one careful line. A plain `DEFAULT now()` would have reset every existing reward to zero, sending progress bars backwards, which is the one thing Badgeworld promises never happens. So rewards that existed before this change are backfilled to count from the start of time. A test runs the real migration SQL against Postgres to prove it.
 
 Grown-ups see the rule where it matters. Under "Unlocks when…", a new reward reads "Only badges earned from now on count toward it", and an existing one says when it started counting.
+
+## 2026-12-17 — First contact with production
+
+The first real setup on Vercel failed twice, for two different reasons, and both had been foreseen on paper.
+
+First, `SESSION_SECRET` was missing. Setup got as far as saving the passcode, the child's name and the celebrations, then failed while signing the device token. Setup isn't one transaction (a deferred minor from the final review). That left a paired device whose token was never signed, a harmless dead row the family can forget.
+
+Second, every admin save crashed: "Failed to load external module jsdom… ERR_REQUIRE_ESM". This was the reviewer's Important #5 coming true. The SVG cleaner used isomorphic-dompurify, which needs jsdom on the server, and jsdom's dependency chain would not load on Vercel's runtime. My laptop runs Node 25, which takes it in its stride, so local tests could never see it.
+
+The fix removed the dependency rather than tuning the bundler. The allowlist rebuild was always the real guarantee: the output contains only our own tags and attributes, with every value escaped. So the cleaner now reads markup with a small tokenizer and drops anything off-list together with its contents. A seeded fuzz test throws 3,000 hostile combinations at it and requires every result to match the allowlisted grammar exactly or be refused.
+
+Then came the live walkthrough against production with the family's passcode. Everything was named "Zz Test", every award was undone before collection so the child never saw it, and everything was archived afterwards. 18 of 18 checks passed:
+- an award reached the paired iPad in 1.3 seconds
+- Claude drew an icon in 43 seconds on Vercel
+- the counts-from rule showed up in the reward editor
