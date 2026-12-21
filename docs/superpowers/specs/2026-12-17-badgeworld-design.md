@@ -56,7 +56,7 @@ These are the heart of the system. All of them were decided with the user.
 
 ### 5.1 Badges and levels
 - Every badge belongs to one **category** and has a **level** (1, 2 or 3).
-- Badge attributes: icon (**image + colour**), name, "how you earn this" description, animation (from the library), type (**daily** with a per-day cap, or **perennial**), level. Rewards likewise have an icon with image + colour (user decision, spec updated 2026-12-17).
+- Badge attributes: icon (**image + colour**), name, "how you earn this" description, animation (from the library), type (**daily** with a per-day cap, **perennial**, or **once**: one time only, for special occasions, added 2026-12-21), level. Rewards likewise have an icon with image + colour (user decision, spec updated 2026-12-17).
 - **Colour** *(spec overrides design)*: the design gives each *category* a colour; the spec requires a colour per *badge* and per *reward*. Badges and rewards each store their own colour; a new badge defaults to its category's colour, so the design's "colour shows category" look is the default but not a constraint.
 - Each category configures its roll-up counts (L1→L2, L2→L3), as on the design's "Categories and levels" screen.
 - **Roll-up badges** *(my call, following the design)*: each category automatically owns one Level 2 and one Level 3 "level-up" badge (e.g. "Bedtime Level 2", star silhouette, category colour). These are what roll-ups award. They're ordinary badges flagged `is_rollup`, editable (name, icon, colour, animation) but created and archived with the category. Directly-awarded L2s (like "Smooth bedtime") are separate badges.
@@ -93,7 +93,7 @@ settings        (single row) child_name, timezone, passcode_hash, state_version,
                 failed_attempts, locked_until
 categories      id, name, colour, sort_order, l1_to_l2_count, l2_to_l3_count, archived_at
 badges          id, category_id, level, name, description, icon_svg, icon_prompt, colour,
-                animation_id, kind ('daily'|'perennial'), daily_limit, is_rollup,
+                animation_id, kind ('daily'|'perennial'|'once'), daily_limit, is_rollup,
                 sort_order, archived_at
 animations      id, name, level_hint, source ('prebuilt'|'generated'), prompt,
                 recipe (jsonb), created_at

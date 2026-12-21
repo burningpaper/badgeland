@@ -15,6 +15,13 @@
       "when": 1797514139924,
       "tag": "0001_rewards_counts_from",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797876384101,
+      "tag": "0002_badge_kind_once",
+      "breakpoints": true
     }
   ]
 }

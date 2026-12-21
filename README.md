@@ -32,6 +32,7 @@ A few rules shape everything else:
 - **Level 1 badges are swapped for a Level 2** when there are enough, but the used-up badges still count toward rewards. Progress never goes backwards.
 - **A new reward starts at zero.** It counts only badges earned from the moment it's added, so adding a reward never pays out straight away.
 - **Daily badges are capped per day** in the household's timezone. A missed day doesn't matter.
+- **One-time-only badges are for special occasions.** Once given, they leave the award screen for good, unless that award is undone.
 - **Deleting archives.** Anything a child has earned stays in their collection.
 - **Nothing is generated at award time.** Claude is only called when a grown-up presses Generate in admin, and the result is stored.
 

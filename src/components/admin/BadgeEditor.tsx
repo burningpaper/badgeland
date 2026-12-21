@@ -9,7 +9,7 @@
  * level-up badge (made automatically by its category) can only be restyled.
  */
 import { useState, useTransition } from "react";
-import type { Level } from "@/domain/types";
+import type { BadgeKind, Level } from "@/domain/types";
 import type { AdminBadge, AnimationOption } from "@/server/queries/admin";
 import { archiveBadgeAction, saveBadgeAction } from "@/app/parent/(authed)/admin/actions";
 import { SEED_ICONS } from "@/components/badge/icons";
@@ -39,7 +39,7 @@ type Draft = {
   /** A saved animation's id, NEW_ANIMATION for `generated`, or null. */
   animationId: string | null;
   generated: GeneratedAnimation | null;
-  kind: "daily" | "perennial";
+  kind: BadgeKind;
   dailyLimit: number;
 };
 
@@ -301,6 +301,21 @@ function BadgeType({ draft, onChange }: { draft: Draft; onChange: (patch: Partia
           className="h-6 w-6 accent-select"
         />
         Anytime, no daily limit
+      </label>
+      <label className="flex cursor-pointer items-start gap-3 text-[17px] font-bold">
+        <input
+          type="radio"
+          name="badge-kind"
+          checked={draft.kind === "once"}
+          onChange={() => onChange({ kind: "once" })}
+          className="mt-0.5 h-6 w-6 shrink-0 accent-select"
+        />
+        <span>
+          One time only
+          <span className="block text-[13px] font-semibold text-soft-ink">
+            For special occasions. It leaves the award screen once it&apos;s been given.
+          </span>
+        </span>
       </label>
     </fieldset>
   );

@@ -4,7 +4,8 @@
  * One tap on "Award badge" becomes one database transaction that:
  *   1. takes a lock on the settings row, so two devices can never race past a
  *      daily limit or a level-up threshold at the same moment;
- *   2. checks the badge is awardable (not archived, under its daily limit);
+ *   2. checks the badge is awardable (not archived, under its daily limit,
+ *      and for a one-time-only badge, never earned before);
  *   3. records the award inside a new award event;
  *   4. runs the level-up cascade (L1 → L2 → L3) for the badge's category;
  *   5. tops up reward unlocks for anything that has now been earned;
@@ -18,7 +19,14 @@ import { localDayRange } from "@/domain/daily";
 import { planRollup } from "@/domain/rollup";
 import { countMatching, unlocksOwed } from "@/domain/rewards";
 import type { CountableAward, Level, RewardTarget } from "@/domain/types";
-import { BadgeArchivedError, DailyLimitReachedError, NotFoundError, UndoNotAllowedError, type UndoReason } from "./errors";
+import {
+  BadgeArchivedError,
+  DailyLimitReachedError,
+  NotFoundError,
+  OnceOnlyAwardedError,
+  UndoNotAllowedError,
+  type UndoReason,
+} from "./errors";
 import { bumpVersion } from "./version";
 
 export type AwardSummary = { id: string; badgeId: string; origin: "manual" | "rollup" };
@@ -34,8 +42,11 @@ export async function awardBadge(
     const household = await lockSettings(tx);
     const badge = await loadAwardableBadge(tx, input.badgeId);
     if (badge.kind === "daily" && badge.dailyLimit !== null) {
-      const today = await countToday(tx, badge.id, localDayRange(now, household.timezone));
+      const today = await countManualAwards(tx, badge.id, localDayRange(now, household.timezone));
       if (today >= badge.dailyLimit) throw new DailyLimitReachedError(badge.name);
+    }
+    if (badge.kind === "once" && (await countManualAwards(tx, badge.id)) > 0) {
+      throw new OnceOnlyAwardedError(badge.name);
     }
 
     const [event] = await tx
@@ -68,7 +79,8 @@ async function loadAwardableBadge(tx: Tx, badgeId: string) {
   return badge;
 }
 
-async function countToday(tx: Tx, badgeId: string, range: { start: Date; end: Date }): Promise<number> {
+/** Hand-given awards of a badge that still stand (not undone), optionally within a time range. */
+async function countManualAwards(tx: Tx, badgeId: string, range?: { start: Date; end: Date }): Promise<number> {
   const [row] = await tx
     .select({ n: count() })
     .from(awards)
@@ -78,8 +90,8 @@ async function countToday(tx: Tx, badgeId: string, range: { start: Date; end: Da
         eq(awards.badgeId, badgeId),
         eq(awards.origin, "manual"),
         isNull(awardEvents.undoneAt),
-        gte(awards.awardedAt, range.start),
-        lt(awards.awardedAt, range.end),
+        range ? gte(awards.awardedAt, range.start) : undefined,
+        range ? lt(awards.awardedAt, range.end) : undefined,
       ),
     );
   return row.n;

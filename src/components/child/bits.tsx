@@ -19,7 +19,3 @@ export function SectionLabel({ children, className }: { children: ReactNode; cla
 export function EmptyNote({ children }: { children: ReactNode }) {
   return <p className="panel m-0 px-6 py-8 text-center text-[18px] font-bold text-soft">{children}</p>;
 }
-
-/** White tick on a green badge, for delivered rewards. */
-export const TICK_ICON =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M24 52 L42 70 L78 32" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg>';

@@ -15,6 +15,12 @@ export class DailyLimitReachedError extends DomainError {
   }
 }
 
+export class OnceOnlyAwardedError extends DomainError {
+  constructor(badgeName: string) {
+    super(`${badgeName} is one time only, and it has already been earned.`);
+  }
+}
+
 export class BadgeArchivedError extends DomainError {
   constructor() {
     super("That badge has been removed, so it can't be awarded.");

@@ -52,6 +52,7 @@ export async function getAwardScreen(db: Db, now: Date = new Date()): Promise<Aw
     .orderBy(badges.sortOrder, badges.name);
 
   const todayCounts = await manualAwardsToday(db, now, settings.timezone);
+  const alreadyEarned = await manualAwardsEver(db);
   const forecaster = await makeForecaster(db, settings.childName);
   const categoryById = new Map(liveCategories.map((c) => [c.id, c]));
 
@@ -61,6 +62,7 @@ export async function getAwardScreen(db: Db, now: Date = new Date()): Promise<Aw
     badges: awardable.flatMap((badge) => {
       const category = categoryById.get(badge.categoryId);
       if (!category) return []; // its category was archived
+      if (badge.kind === "once" && alreadyEarned.has(badge.id)) return []; // a special occasion, done
       const level = badge.level as Level;
       return [
         {
@@ -78,6 +80,16 @@ export async function getAwardScreen(db: Db, now: Date = new Date()): Promise<Aw
       ];
     }),
   };
+}
+
+/** Badges given by hand at least once, counting only awards that weren't undone. */
+async function manualAwardsEver(db: Db): Promise<Set<string>> {
+  const rows = await db
+    .selectDistinct({ badgeId: awards.badgeId })
+    .from(awards)
+    .innerJoin(awardEvents, eq(awards.eventId, awardEvents.id))
+    .where(and(eq(awards.origin, "manual"), isNull(awardEvents.undoneAt)));
+  return new Set(rows.map((r) => r.badgeId));
 }
 
 async function manualAwardsToday(db: Db, now: Date, timezone: string): Promise<Map<string, number>> {

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { ValidationError } from "@/server/errors";
 import { RecipeSchema } from "@/celebration/recipe";
 import { isKnownTimezone } from "@/domain/daily";
+import { BADGE_KINDS } from "@/domain/types";
 
 const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/, { error: "Pick a colour." });
 const id = z.uuid({ error: "That item couldn't be found." });
@@ -29,7 +30,7 @@ export const BadgeInput = z
     iconSvg: icon,
     iconPrompt,
     animationId: id.nullable(),
-    kind: z.enum(["daily", "perennial"], { error: "Choose daily or anytime." }),
+    kind: z.enum(BADGE_KINDS, { error: "Choose daily, anytime or one time only." }),
     dailyLimit: z
       .number()
       .int()
@@ -43,6 +44,9 @@ export const BadgeInput = z
     }
     if (badge.kind === "perennial" && badge.dailyLimit !== null) {
       ctx.addIssue({ code: "custom", path: ["dailyLimit"], message: "An anytime badge has no daily limit." });
+    }
+    if (badge.kind === "once" && badge.dailyLimit !== null) {
+      ctx.addIssue({ code: "custom", path: ["dailyLimit"], message: "A one-time-only badge has no daily limit." });
     }
   });
 export type BadgeInput = z.infer<typeof BadgeInput>;

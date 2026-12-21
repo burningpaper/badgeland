@@ -4,10 +4,10 @@
  */
 import { and, asc, count, eq, gte, isNull } from "drizzle-orm";
 import { ensureSettings, type Db } from "@/db/client";
-import { rewardCounting } from "@/domain/copy";
+import { BADGE_KIND_LABEL, rewardCounting } from "@/domain/copy";
 import { animations, awardEvents, awards, badges, categories, levelCelebrations, rewards } from "@/db/schema";
 import { listDevices } from "@/auth/device";
-import type { Level, RewardTarget } from "@/domain/types";
+import type { BadgeKind, Level, RewardTarget } from "@/domain/types";
 import { targetOf } from "@/server/awards";
 import { RecipeSchema, type Recipe } from "@/celebration/recipe";
 
@@ -58,7 +58,7 @@ export type AdminBadge = {
   iconSvg: string | null;
   iconPrompt: string | null;
   animationId: string | null;
-  kind: "daily" | "perennial";
+  kind: BadgeKind;
   dailyLimit: number | null;
   isRollup: boolean;
   /** Earned at least once — its level is then fixed. */
@@ -84,7 +84,7 @@ export async function getAdminBadges(
     .sort((a, b) => Number(a.isRollup) - Number(b.isRollup) || categoryOrder.get(a.categoryId)! - categoryOrder.get(b.categoryId)!)
     .map((b) => {
       const categoryName = cats.find((c) => c.id === b.categoryId)!.name;
-      const type = b.isRollup ? "Level-up" : b.kind === "daily" ? "Daily" : "Anytime";
+      const type = b.isRollup ? "Level-up" : BADGE_KIND_LABEL[b.kind];
       return {
         id: b.id,
         name: b.name,

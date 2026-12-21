@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { deviceDb } from "@/auth/guards";
 import { Badge } from "@/components/badge/Badge";
 import { SEED_ICONS } from "@/components/badge/icons";
-import { ChildTitle, EmptyNote, SectionLabel, TICK_ICON } from "@/components/child/bits";
+import { ChildTitle, EmptyNote, SectionLabel } from "@/components/child/bits";
 import { Panel, ProgressTube } from "@/components/ui/plastic";
-import { PLASTIC, plasticTriple } from "@/domain/colour";
+import { plasticTriple } from "@/domain/colour";
 import { getChildRewards, type EarnedReward } from "@/server/queries/child";
 
 export const metadata: Metadata = { title: "Rewards · Badgeworld" };
@@ -65,35 +65,39 @@ export default async function RewardsPage() {
 }
 
 function EarnedCard({ reward, delay }: { reward: EarnedReward; delay: number }) {
-  const due = reward.status === "due";
-  const body = (
-    <>
-      <div className="pb-[5px]">
-        {due ? (
-          <Badge level={2} colour={reward.colour} iconSvg={reward.iconSvg ?? SEED_ICONS.gift} size={72} />
-        ) : (
-          <Badge level={1} colour={PLASTIC.dino.base} iconSvg={TICK_ICON} size={72} />
-        )}
-      </div>
-      <div>
-        <div className="font-display text-[26px] leading-tight font-extrabold">{reward.name}</div>
-        <div className="mt-1 text-[16px] font-extrabold">{due ? "Ready! Ask a grown-up" : gotItWhen(reward.when)}</div>
-      </div>
-    </>
-  );
-  if (due) {
+  if (reward.status === "due") {
     return (
       <div
         className="sw rise flex items-center gap-4 rounded-[28px] p-5 text-ink [--b:#FFC914] [--c:#C98A00] [--d:8px]"
         style={{ animationDelay: `${delay}ms` }}
       >
-        {body}
+        <div className="pb-[5px]">
+          <Badge level={2} colour={reward.colour} iconSvg={reward.iconSvg ?? SEED_ICONS.gift} size={72} />
+        </div>
+        <div>
+          <div className="font-display text-[26px] leading-tight font-extrabold">{reward.name}</div>
+          <div className="mt-1 text-[16px] font-extrabold">Ready! Ask a grown-up</div>
+        </div>
       </div>
     );
   }
+  // Already handed over: greyed out, so the bright cards above are the ones still to come.
   return (
-    <Panel className="rise flex items-center gap-4 p-5 text-white" style={{ animationDelay: `${delay}ms` }}>
-      {body}
+    <Panel className="rise p-5" style={{ animationDelay: `${delay}ms` }}>
+      <div className="flex items-center gap-4 opacity-60 grayscale">
+        <div className="pb-[5px]">
+          <Badge level={2} colour={reward.colour} iconSvg={reward.iconSvg ?? SEED_ICONS.gift} size={72} />
+        </div>
+        <div className="text-soft">
+          <div className="font-display text-[26px] leading-tight font-extrabold">{reward.name}</div>
+          <div className="mt-1 flex items-center gap-1.5 text-[16px] font-extrabold">
+            <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+            {gotItWhen(reward.when)}
+          </div>
+        </div>
+      </div>
     </Panel>
   );
 }

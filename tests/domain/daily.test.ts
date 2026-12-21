@@ -46,6 +46,10 @@ describe("dailyStatus", () => {
     expect(dailyStatus("daily", 2, 2)).toEqual({ label: "Daily · earned today", disabled: true });
   });
 
+  it("labels a one-time-only badge, which stays awardable until it is earned", () => {
+    expect(dailyStatus("once", null, 0)).toEqual({ label: "One time only", disabled: false });
+  });
+
   it("never limits anytime badges", () => {
     expect(dailyStatus("perennial", null, 9)).toEqual({ label: "Anytime", disabled: false });
   });

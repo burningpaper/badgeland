@@ -25,7 +25,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
-export const badgeKind = pgEnum("badge_kind", ["daily", "perennial"]);
+export const badgeKind = pgEnum("badge_kind", ["daily", "perennial", "once"]);
 export const awardOrigin = pgEnum("award_origin", ["manual", "rollup"]);
 export const rewardTargetType = pgEnum("reward_target_type", ["badge", "category"]);
 export const animationSource = pgEnum("animation_source", ["prebuilt", "generated"]);

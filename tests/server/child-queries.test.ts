@@ -8,7 +8,7 @@ import {
   getPendingCelebrations,
 } from "@/server/queries/child";
 import { awardBadge } from "@/server/awards";
-import { celebrateUnlock, collectAward } from "@/server/collect";
+import { celebrateUnlock, collectAward, markDelivered } from "@/server/collect";
 import { installPrebuiltAnimations } from "@/server/animations";
 import type { Db } from "@/db/client";
 
@@ -96,6 +96,22 @@ describe("the child sees only what they've collected", () => {
     const { earned, toward } = await getChildRewards(db, later);
     expect(earned).toEqual([expect.objectContaining({ unlockId: result.unlocks[0].id, name: "Sticker", status: "due" })]);
     expect(toward).toEqual([]); // a finished one-off isn't "working toward" any more
+  });
+
+  it("puts rewards still waiting for a grown-up first, and delivered ones after them", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db, { l1ToL2: null });
+    await addReward(db, { name: "Sticker", target: { type: "badge", badgeId: world.tidy }, requiredCount: 1, repeatable: true });
+    const older = await awardBadge(db, { badgeId: world.tidy, now: minute(0) });
+    const newer = await awardBadge(db, { badgeId: world.tidy, now: minute(1) });
+    for (const r of [older, newer]) await celebrateUnlock(db, r.unlocks[0].id);
+    await markDelivered(db, newer.unlocks[0].id, minute(5)); // delivered most recently, still goes last
+
+    const { earned } = await getChildRewards(db, later);
+    expect(earned.map((e) => [e.unlockId, e.status])).toEqual([
+      [older.unlocks[0].id, "due"],
+      [newer.unlocks[0].id, "delivered"],
+    ]);
   });
 
   it("queues a level-up event as the badge, then its level-up, then the reward", async () => {

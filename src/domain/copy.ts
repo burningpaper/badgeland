@@ -1,5 +1,6 @@
 /** Small pieces of interface copy that depend on the numbers. */
 import { dayLabel } from "./when";
+import type { BadgeKind } from "./types";
 
 export function ordinal(n: number): string {
   const lastTwo = n % 100;
@@ -73,3 +74,9 @@ export function rewardCounting(countsFrom: Date, now: Date, timeZone: string): s
   return day === "today" ? "Counting badges earned since it was added today." : `Counting badges earned since ${day}.`;
 }
 
+/** The badge type as the admin list names it. */
+export const BADGE_KIND_LABEL: Record<BadgeKind, string> = {
+  daily: "Daily",
+  perennial: "Anytime",
+  once: "One time only",
+};

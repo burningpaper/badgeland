@@ -5,6 +5,7 @@
  */
 import { TZDate } from "@date-fns/tz";
 import { addDays, startOfDay } from "date-fns";
+import type { BadgeKind } from "./types";
 
 export function localDayRange(now: Date, timeZone: string): { start: Date; end: Date } {
   const start = startOfDay(new TZDate(now, timeZone));
@@ -15,11 +16,8 @@ export function localDayRange(now: Date, timeZone: string): { start: Date; end: 
 export type DailyStatus = { label: string; disabled: boolean };
 
 /** The status line on the parent's award screen, and whether the badge can be awarded now. */
-export function dailyStatus(
-  kind: "daily" | "perennial",
-  dailyLimit: number | null,
-  todayCount: number,
-): DailyStatus {
+export function dailyStatus(kind: BadgeKind, dailyLimit: number | null, todayCount: number): DailyStatus {
+  if (kind === "once") return { label: "One time only", disabled: false };
   if (kind === "perennial" || dailyLimit === null) return { label: "Anytime", disabled: false };
   if (todayCount >= dailyLimit) return { label: "Daily · earned today", disabled: true };
   return { label: `Daily · ${todayCount} of ${dailyLimit} today`, disabled: false };

@@ -2,7 +2,7 @@ import type { Db } from "@/db/client";
 import { badges, rewards, settings } from "@/db/schema";
 import { createCategoryWithRollups } from "@/server/admin/categories";
 import { awardBadge } from "@/server/awards";
-import type { Level } from "@/domain/types";
+import type { BadgeKind, Level } from "@/domain/types";
 
 /** 09:00 UTC on 1 Dec 2026 plus n minutes — London is UTC+0 then, so local = UTC. */
 export const minute = (n: number) => new Date(Date.UTC(2026, 11, 1, 9, 0) + n * 60_000);
@@ -20,7 +20,7 @@ export async function buildWorld(db: Db, counts: { l1ToL2?: number | null; l2ToL
     l1ToL2: counts.l1ToL2 === undefined ? 5 : counts.l1ToL2,
     l2ToL3: counts.l2ToL3 === undefined ? 4 : counts.l2ToL3,
   });
-  const make = async (name: string, level: Level, kind: "daily" | "perennial", dailyLimit: number | null) => {
+  const make = async (name: string, level: Level, kind: BadgeKind, dailyLimit: number | null) => {
     const [row] = await db
       .insert(badges)
       .values({ categoryId: category.categoryId, level, name, colour: "#1A7BFF", kind, dailyLimit })
@@ -33,6 +33,15 @@ export async function buildWorld(db: Db, counts: { l1ToL2?: number | null; l2ToL
     teeth: await make("Teeth", 1, "daily", 1),
     helper: await make("Big helper", 2, "perennial", null),
   };
+}
+
+/** A "one time only" badge for a special occasion, in the given category. */
+export async function addOnceBadge(db: Db, categoryId: string, name = "First day of school"): Promise<string> {
+  const [row] = await db
+    .insert(badges)
+    .values({ categoryId, level: 1, name, colour: "#FFC914", kind: "once", dailyLimit: null })
+    .returning({ id: badges.id });
+  return row.id;
 }
 
 export async function addReward(

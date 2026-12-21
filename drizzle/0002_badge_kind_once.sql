@@ -1,0 +1,1 @@
+ALTER TYPE "public"."badge_kind" ADD VALUE 'once';

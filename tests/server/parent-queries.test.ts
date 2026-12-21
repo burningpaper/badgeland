@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createTestDb } from "../helpers/test-db";
-import { addReward, awardTimes, buildWorld, day, minute } from "../helpers/fixtures";
+import { addOnceBadge, addReward, awardTimes, buildWorld, day, minute } from "../helpers/fixtures";
 import { getAwardScreen, getRewardsAndLog } from "@/server/queries/parent";
 import { awardBadge, undoEvent } from "@/server/awards";
 import { collectAward, markDelivered } from "@/server/collect";
@@ -54,6 +54,21 @@ describe("getAwardScreen", () => {
       label: "Daily · 0 of 1 today",
       disabled: false,
     });
+  });
+
+  it("offers a one-time-only badge until it is awarded, and again if that award is undone", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    const once = await addOnceBadge(db, world.categoryId);
+
+    const before = await getAwardScreen(db, minute(0));
+    expect(before.badges.find((b) => b.id === once)!.status).toEqual({ label: "One time only", disabled: false });
+
+    const award = await awardBadge(db, { badgeId: once, now: minute(1) });
+    expect((await getAwardScreen(db, day(5))).badges.map((b) => b.id)).not.toContain(once);
+
+    await undoEvent(db, award.eventId, minute(2));
+    expect((await getAwardScreen(db, minute(3))).badges.map((b) => b.id)).toContain(once);
   });
 
   it("lists only badges a parent awards by hand, with the child's name and live categories", async () => {

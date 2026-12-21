@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { createTestDb } from "../helpers/test-db";
-import { addReward, awardTimes, buildWorld, day, minute } from "../helpers/fixtures";
-import { awardBadge } from "@/server/awards";
+import { addOnceBadge, addReward, awardTimes, buildWorld, day, minute } from "../helpers/fixtures";
+import { awardBadge, undoEvent } from "@/server/awards";
 import { getVersion } from "@/server/version";
 import { awards, awardEvents, badges, rewardUnlocks } from "@/db/schema";
-import { BadgeArchivedError, DailyLimitReachedError } from "@/server/errors";
+import { BadgeArchivedError, DailyLimitReachedError, OnceOnlyAwardedError } from "@/server/errors";
 
 describe("awardBadge", () => {
   it("records a manual award in its own event, with the note", async () => {
@@ -124,6 +124,42 @@ describe("awardBadge", () => {
     await db.update(rewards).set({ archivedAt: minute(0) }).where(eq(rewards.id, reward));
     const result = await awardBadge(db, { badgeId: world.tidy, now: minute(1) });
     expect(result.unlocks).toEqual([]);
+  });
+
+  it("awards a one-time-only badge once, then refuses it on any later day", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    const once = await addOnceBadge(db, world.categoryId);
+    await awardBadge(db, { badgeId: once, now: day(0, 8) });
+
+    await expect(awardBadge(db, { badgeId: once, now: day(30, 8) })).rejects.toThrow(
+      new OnceOnlyAwardedError("First day of school"),
+    );
+    expect(await db.select().from(awards).where(eq(awards.badgeId, once))).toHaveLength(1);
+  });
+
+  it("lets a one-time-only badge be awarded again after a mis-tap is undone", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    const once = await addOnceBadge(db, world.categoryId);
+    const first = await awardBadge(db, { badgeId: once, now: minute(0) });
+    await undoEvent(db, first.eventId, minute(1));
+
+    const again = await awardBadge(db, { badgeId: once, now: minute(2) });
+    expect(again.awards[0]).toMatchObject({ badgeId: once, origin: "manual" });
+  });
+
+  it("holds the one-time-only rule when two devices award at the same moment", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    const once = await addOnceBadge(db, world.categoryId);
+    const outcomes = await Promise.allSettled([
+      awardBadge(db, { badgeId: once, now: minute(0) }),
+      awardBadge(db, { badgeId: once, now: minute(0) }),
+    ]);
+    expect(outcomes.filter((o) => o.status === "fulfilled")).toHaveLength(1);
+    const rejected = outcomes.find((o) => o.status === "rejected") as PromiseRejectedResult;
+    expect(rejected.reason).toBeInstanceOf(OnceOnlyAwardedError);
   });
 
   it("holds the daily cap when two devices award at the same moment", async () => {

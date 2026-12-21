@@ -177,3 +177,13 @@ Added to an iPhone home screen, Badgeworld opened full screen and the title slid
 Every full-screen wrapper now adds the device's safe-area insets to its own padding: the child and parent layouts, the passcode screens, the collect and reward moments, the error pages, the admin dialog and the parent's bottom sheet. The insets live in four CSS variables (`--safe-top` and friends) so there's one place to read them, and so a test browser can fake an iPhone by overriding them.
 
 The clock is always white in this mode, which disappears against the light parent pages. A fixed night-blue band now sits behind the status bar, the height of the top inset. Over the night sky it's invisible; on the light pages it reads as a header strip. Scrolled content slides under it the way it would in a native app. In an ordinary browser tab every inset is 0, so nothing changes there.
+
+## 2026-12-21 — One time only, and rewards that have been handed over
+
+**A third badge type.** Some moments only happen once: a first day of school, a first lost tooth. Badges were either daily (capped per day) or anytime, so a special-occasion badge sat on the award screen forever, ready to be tapped by mistake. Now there's a third type, "One time only".
+
+The rule lives where the daily cap lives: inside the award transaction, behind the household lock. Two parents tapping at the same instant still produce exactly one award; a test races two awards to prove it. The award screen leaves the badge out once it has a standing award. Undo is for mis-taps, so an undone award doesn't count, and the badge comes back.
+
+The database change is one line, `ALTER TYPE badge_kind ADD VALUE 'once'`. It went to Neon before the code, which is safe because the old code never reads the new value. In the editor, the new choice explains itself in one line: "For special occasions. It leaves the award screen once it's been given."
+
+**Delivered rewards.** The question was whether rewards that have been handed over grey out and drop to the bottom of the child's Rewards screen. Half true. They did sort below the ones still waiting for a grown-up (now pinned by a test), but they were drawn as a bright green tick badge on a full-colour card. Now they show the reward's own badge in grey, dimmed, with "✓ You got this today". The bright yellow "Ready! Ask a grown-up" cards above are clearly the ones still to come.

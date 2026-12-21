@@ -64,6 +64,16 @@ describe("saveBadge", () => {
     expect((await db.select().from(badges).where(eq(badges.id, pink)))[0].colour).toBe("#E91E63");
   });
 
+  it("saves a one-time-only badge and lists it as one", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    const id = await saveBadge(db, badgeInput(world.categoryId, { name: "First lost tooth", kind: "once", dailyLimit: null }));
+    const [row] = await db.select().from(badges).where(eq(badges.id, id));
+    expect(row).toMatchObject({ kind: "once", dailyLimit: null });
+    const listed = (await getAdminBadges(db)).badges.find((b) => b.id === id)!;
+    expect(listed.summary).toBe("Chores · Level 1 · One time only");
+  });
+
   it("sanitises the icon before saving it, and refuses one it can't make safe", async () => {
     const db = await createTestDb();
     const world = await buildWorld(db);
@@ -82,6 +92,8 @@ describe("saveBadge", () => {
     [{ level: 4 }, "Level must be 1, 2 or 3."],
     [{ kind: "daily", dailyLimit: null }, "Say how many times a day it can be earned."],
     [{ kind: "perennial", dailyLimit: 2 }, "An anytime badge has no daily limit."],
+    [{ kind: "once", dailyLimit: 1 }, "A one-time-only badge has no daily limit."],
+    [{ kind: "weekly", dailyLimit: null }, "Choose daily, anytime or one time only."],
     [{ dailyLimit: 11 }, "A daily badge can be earned up to 10 times a day."],
     [{ description: "y".repeat(201) }, "Keep “How you earn this” under 200 characters."],
   ])("rejects %o with a friendly message", async (change, message) => {
