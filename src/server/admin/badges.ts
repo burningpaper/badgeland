@@ -5,7 +5,7 @@
  * nothing is ever deleted — archived badges vanish from admin and the award
  * screen but stay in the child's collection.
  */
-import { and, count, eq, isNull, max } from "drizzle-orm";
+import { and, count, eq, gt, isNull, max } from "drizzle-orm";
 import type { Db, DbOrTx } from "@/db/client";
 import { animations, awardEvents, awards, badges, categories, rewards } from "@/db/schema";
 import { ValidationError } from "@/server/errors";
@@ -50,6 +50,7 @@ export async function saveBadge(db: Db, raw: unknown): Promise<string> {
               : "Category can't change once a badge has been earned",
           );
         }
+        if (input.kind === "once" && existing.kind !== "once") await refuseIfRewardsNeedMore(tx, existing.id);
         await tx
           .update(badges)
           .set({ ...fields, categoryId: input.categoryId, level: input.level, kind: input.kind, dailyLimit: input.dailyLimit })
@@ -77,6 +78,20 @@ export async function saveBadge(db: Db, raw: unknown): Promise<string> {
     await bumpVersion(tx);
     return badgeId;
   });
+}
+
+/** A one-time-only badge can be earned once, so no live reward may need more than 1 of it. */
+async function refuseIfRewardsNeedMore(tx: DbOrTx, badgeId: string): Promise<void> {
+  const [greedy] = await tx
+    .select({ name: rewards.name, requiredCount: rewards.requiredCount })
+    .from(rewards)
+    .where(and(eq(rewards.targetBadgeId, badgeId), isNull(rewards.archivedAt), gt(rewards.requiredCount, 1)))
+    .limit(1);
+  if (greedy) {
+    throw new ValidationError(
+      `${greedy.name} needs ${greedy.requiredCount} of this badge. Change it to 1 first, then make the badge one time only.`,
+    );
+  }
 }
 
 async function timesAwarded(tx: DbOrTx, badgeId: string): Promise<number> {

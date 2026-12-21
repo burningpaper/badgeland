@@ -30,6 +30,16 @@ const TEETH = {
   categoryName: "Bedtime",
   level: 1 as const,
   isRollup: false,
+  kind: "daily" as const,
+};
+const LOST_TOOTH = {
+  id: "88888888-8888-4888-8888-888888888888",
+  name: "First lost tooth",
+  categoryId: BEDTIME.id,
+  categoryName: "Bedtime",
+  level: 1 as const,
+  isRollup: false,
+  kind: "once" as const,
 };
 
 const movieNight: AdminReward = {
@@ -52,7 +62,7 @@ const renderEditor = (reward: AdminReward | null, onSaved = vi.fn(), onDone = vi
       reward={reward}
       childName="Sam"
       categories={[BEDTIME, MORNINGS]}
-      badges={[TEETH]}
+      badges={[TEETH, LOST_TOOTH]}
       onSaved={onSaved}
       onDone={onDone}
     />,
@@ -99,6 +109,19 @@ describe("<RewardEditor>", () => {
     save();
     await waitFor(() => expect(actions.saveRewardAction).toHaveBeenCalled());
     expect(sent()).toMatchObject({ id: movieNight.id, target: { type: "badge", badgeId: TEETH.id } });
+  });
+
+  it("locks the count at 1 for a one-time-only badge, which can never repeat", async () => {
+    renderEditor(movieNight);
+    fireEvent.change(screen.getByLabelText("What counts"), { target: { value: `badge:${LOST_TOOTH.id}` } });
+    const howMany = screen.getByLabelText("How many") as HTMLInputElement;
+    expect(howMany.value).toBe("1");
+    expect(howMany.disabled).toBe(true);
+    expect(screen.getByText("First lost tooth is one time only, so this reward unlocks the moment it's earned.")).toBeTruthy();
+    expect(screen.queryByLabelText(/Earn it again/)).toBeNull();
+    save();
+    await waitFor(() => expect(actions.saveRewardAction).toHaveBeenCalled());
+    expect(sent()).toMatchObject({ requiredCount: 1, repeatable: false, target: { type: "badge", badgeId: LOST_TOOTH.id } });
   });
 
   it("describes and toggles repeating", async () => {

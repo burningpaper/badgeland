@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { createTestDb } from "../helpers/test-db";
-import { addReward, awardTimes, buildWorld, minute } from "../helpers/fixtures";
+import { addOnceBadge, addReward, awardTimes, buildWorld, minute } from "../helpers/fixtures";
 import { archiveBadge, saveBadge } from "@/server/admin/badges";
 import { archiveCategory, saveCategory, saveLevels } from "@/server/admin/categories";
 import { archiveReward, saveReward } from "@/server/admin/rewards";
@@ -72,6 +72,17 @@ describe("saveBadge", () => {
     expect(row).toMatchObject({ kind: "once", dailyLimit: null });
     const listed = (await getAdminBadges(db)).badges.find((b) => b.id === id)!;
     expect(listed.summary).toBe("Chores · Level 1 · One time only");
+  });
+
+  it("won't make a badge one time only while a reward needs more than 1 of it", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    const id = await saveBadge(db, badgeInput(world.categoryId, { kind: "perennial", dailyLimit: null }));
+    await addReward(db, { name: "Sticker", target: { type: "badge", badgeId: id }, requiredCount: 3 });
+
+    await expect(saveBadge(db, badgeInput(world.categoryId, { id, kind: "once", dailyLimit: null }))).rejects.toThrow(
+      new ValidationError("Sticker needs 3 of this badge. Change it to 1 first, then make the badge one time only."),
+    );
   });
 
   it("sanitises the icon before saving it, and refuses one it can't make safe", async () => {
@@ -253,6 +264,17 @@ describe("saveReward", () => {
     await expect(
       saveReward(db, rewardInput({ type: "badge", badgeId: world.teeth }, { iconSvg: SMALL_GRID_ICON })),
     ).rejects.toThrow(new ValidationError("That icon couldn't be used. Try making another."));
+  });
+
+  it("needs exactly 1 of a one-time-only badge, since it can only ever be earned once", async () => {
+    const db = await createTestDb();
+    const world = await buildWorld(db);
+    const once = await addOnceBadge(db, world.categoryId, "First lost tooth");
+    await expect(saveReward(db, rewardInput({ type: "badge", badgeId: once }, { requiredCount: 3 }))).rejects.toThrow(
+      new ValidationError("First lost tooth is one time only, so a reward for it needs exactly 1."),
+    );
+    const id = await saveReward(db, rewardInput({ type: "badge", badgeId: once }, { requiredCount: 1 }));
+    expect((await db.select().from(rewards).where(eq(rewards.id, id)))[0].requiredCount).toBe(1);
   });
 
   it("targets a specific badge or a category, optionally at one level", async () => {

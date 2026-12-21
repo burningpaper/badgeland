@@ -180,7 +180,14 @@ export async function getAdminRewards(db: Db, now: Date = new Date()) {
   const { timezone } = await ensureSettings(db);
   const cats = await liveCategoryOptions(db);
   const badgeRows = await db
-    .select({ id: badges.id, name: badges.name, categoryId: badges.categoryId, level: badges.level, isRollup: badges.isRollup })
+    .select({
+      id: badges.id,
+      name: badges.name,
+      categoryId: badges.categoryId,
+      level: badges.level,
+      isRollup: badges.isRollup,
+      kind: badges.kind,
+    })
     .from(badges)
     .where(isNull(badges.archivedAt))
     .orderBy(asc(badges.isRollup), asc(badges.sortOrder), asc(badges.name));

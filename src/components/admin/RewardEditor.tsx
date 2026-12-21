@@ -5,7 +5,7 @@
  * Bedtime]", or "[3] [Teeth first time badges]" for one specific badge.
  */
 import { useCallback, useState, useTransition } from "react";
-import type { Level, RewardTarget } from "@/domain/types";
+import type { BadgeKind, Level, RewardTarget } from "@/domain/types";
 import { PLASTIC } from "@/domain/colour";
 import { NEW_REWARD_COUNTING } from "@/domain/copy";
 import type { AdminReward } from "@/server/queries/admin";
@@ -20,7 +20,7 @@ import { choiceFromTarget, targetFromChoice, type TargetChoice } from "./reward-
 import { ConfirmDialog, EditorPanel, Field, FormError, PanelTitle, fieldClass, labelClass } from "./ui";
 
 type CategoryOption = { id: string; name: string; colour: string };
-type BadgeOption = { id: string; name: string; categoryName: string; level: Level; isRollup: boolean };
+type BadgeOption = { id: string; name: string; categoryName: string; level: Level; isRollup: boolean; kind: BadgeKind };
 
 type Props = {
   reward: AdminReward | null;
@@ -72,7 +72,14 @@ export function RewardEditor({ reward, childName, categories, badges, onSaved, o
 
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const countsOneBadge = draft.choice.startsWith("badge:");
-  const unknownBadge = countsOneBadge && !badges.some((b) => `badge:${b.id}` === draft.choice);
+  const targetBadge = badges.find((b) => `badge:${b.id}` === draft.choice);
+  const unknownBadge = countsOneBadge && !targetBadge;
+  // A one-time-only badge is earned once, ever: the reward needs exactly 1 and can't repeat.
+  const onceBadge = targetBadge?.kind === "once" ? targetBadge : null;
+  const chooseTarget = (choice: TargetChoice) => {
+    const once = badges.some((b) => `badge:${b.id}` === choice && b.kind === "once");
+    set(once ? { choice, requiredCount: 1, repeatable: false } : { choice });
+  };
   const noun = draft.requiredCount === 1 ? "badge" : "badges";
 
   const save = (event: React.FormEvent) => {
@@ -143,15 +150,16 @@ export function RewardEditor({ reward, childName, categories, badges, onSaved, o
               aria-label="How many"
               min={1}
               max={500}
-              className={fieldClass}
+              className={`${fieldClass} disabled:opacity-60`}
               value={draft.requiredCount}
+              disabled={onceBadge !== null}
               onChange={(e) => set({ requiredCount: Number(e.target.value) })}
             />
             <select
               aria-label="What counts"
               className={fieldClass}
               value={draft.choice}
-              onChange={(e) => set({ choice: e.target.value as TargetChoice })}
+              onChange={(e) => chooseTarget(e.target.value as TargetChoice)}
             >
               <option value="any">{noun} of any level</option>
               {([1, 2, 3] as const).map((level) => (
@@ -183,18 +191,25 @@ export function RewardEditor({ reward, childName, categories, badges, onSaved, o
               </select>
             )}
           </div>
+          {onceBadge && (
+            <p className="m-0 text-[13px] font-semibold text-soft-ink">
+              {onceBadge.name} is one time only, so this reward unlocks the moment it&apos;s earned.
+            </p>
+          )}
           <p className="m-0 text-[13px] font-semibold text-soft-ink">{reward?.counting ?? NEW_REWARD_COUNTING}</p>
         </fieldset>
 
-        <label className="flex cursor-pointer items-center gap-3 text-[17px] font-bold">
-          <input
-            type="checkbox"
-            checked={draft.repeatable}
-            onChange={(e) => set({ repeatable: e.target.checked })}
-            className="h-6 w-6 accent-select"
-          />
-          Earn it again every {draft.requiredCount} {noun}
-        </label>
+        {!onceBadge && (
+          <label className="flex cursor-pointer items-center gap-3 text-[17px] font-bold">
+            <input
+              type="checkbox"
+              checked={draft.repeatable}
+              onChange={(e) => set({ repeatable: e.target.checked })}
+              className="h-6 w-6 accent-select"
+            />
+            Earn it again every {draft.requiredCount} {noun}
+          </label>
+        )}
 
         <IconField
           iconSvg={draft.iconSvg}

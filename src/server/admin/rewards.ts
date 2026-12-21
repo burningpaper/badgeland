@@ -3,7 +3,8 @@
  * (optionally one level of it). Saving runs reconcile, so making a reward
  * cheaper unlocks it at once; making it dearer never takes an unlock back.
  * A new reward counts only badges earned from the moment it's saved; editing
- * it later keeps that starting point.
+ * it later keeps that starting point. A reward for a one-time-only badge
+ * needs exactly 1 of it: there will never be a second.
  */
 import { and, eq, isNull, max } from "drizzle-orm";
 import type { Db } from "@/db/client";
@@ -21,6 +22,9 @@ export async function saveReward(db: Db, raw: unknown, now: Date = new Date()): 
   if (target.type === "badge") {
     const [badge] = await db.select().from(badges).where(and(eq(badges.id, target.badgeId), isNull(badges.archivedAt)));
     if (!badge) throw new ValidationError("Choose a badge for this reward.");
+    if (badge.kind === "once" && input.requiredCount !== 1) {
+      throw new ValidationError(`${badge.name} is one time only, so a reward for it needs exactly 1.`);
+    }
   } else {
     const [category] = await db
       .select()

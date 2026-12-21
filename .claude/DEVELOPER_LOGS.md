@@ -187,3 +187,13 @@ The rule lives where the daily cap lives: inside the award transaction, behind t
 The database change is one line, `ALTER TYPE badge_kind ADD VALUE 'once'`. It went to Neon before the code, which is safe because the old code never reads the new value. In the editor, the new choice explains itself in one line: "For special occasions. It leaves the award screen once it's been given."
 
 **Delivered rewards.** The question was whether rewards that have been handed over grey out and drop to the bottom of the child's Rewards screen. Half true. They did sort below the ones still waiting for a grown-up (now pinned by a test), but they were drawn as a bright green tick badge on a full-colour card. Now they show the reward's own badge in grey, dimmed, with "✓ You got this today". The bright yellow "Ready! Ask a grown-up" cards above are clearly the ones still to come.
+
+## 2026-12-21 — One badge, one reward
+
+A one-time-only badge is earned once, ever, so a reward for "3 First lost tooth badges" could never unlock. The family's rule: it's one to one. That's now enforced from both directions.
+
+- **Saving a reward** for a one-time-only badge refuses any count but 1, with a message that says why.
+- **Switching a badge** to one time only is refused while a live reward still needs more than 1 of it. The message names the reward, so the fix is obvious.
+- **In the reward editor**, picking a one-time-only badge sets "How many" to 1 and locks it, and hides "Earn it again", which could never happen. A line explains that the reward unlocks the moment the badge is earned.
+
+The usual "only badges earned from now on count" line stays visible for these rewards too. If the badge has already been given, a new reward for it will never unlock, and the parent should be able to see that before they save.
