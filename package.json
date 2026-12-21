@@ -16,7 +16,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "seed": "tsx scripts/seed.ts",
-    "reset-passcode": "tsx scripts/reset-passcode.ts"
+    "reset-passcode": "tsx scripts/reset-passcode.ts",
+    "icons": "tsx scripts/render-icons.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",

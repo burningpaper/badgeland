@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!--
+    The Badgeworld app icon: one Sunshine level-1 badge (a round one, with a
+    star) on the night sky. It follows the badge recipe in globals.css (.b/.f):
+    a shell with a hard lip underneath, a raised face with a gloss highlight,
+    and a white silhouette with a small drop shadow. Full-bleed square, because
+    iOS and Android cut their own corners. scripts/render-icons.ts turns this
+    file into the PNG and ICO sizes.
+  -->
+  <defs>
+    <radialGradient id="sky" cx="50%" cy="46%" r="70%">
+      <stop offset="0" stop-color="#2B3888"/>
+      <stop offset="0.55" stop-color="#1A2257"/>
+      <stop offset="1" stop-color="#141A44"/>
+    </radialGradient>
+    <linearGradient id="shell" x1="0.33" y1="0.03" x2="0.67" y2="0.97">
+      <stop offset="0" stop-color="#FFE680"/>
+      <stop offset="1" stop-color="#C98A00"/>
+    </linearGradient>
+    <radialGradient id="face" cx="0.32" cy="0.24" r="0.95">
+      <stop offset="0" stop-color="#FFE680"/>
+      <stop offset="0.48" stop-color="#FFC914"/>
+      <stop offset="1" stop-color="#C98A00"/>
+    </radialGradient>
+    <radialGradient id="faceShade" cx="0.5" cy="0.18" r="0.9">
+      <stop offset="0.62" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.26"/>
+    </radialGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0.04"/>
+    </linearGradient>
+    <clipPath id="faceClip"><circle cx="512" cy="486" r="270"/></clipPath>
+    <filter id="drop" x="-30%" y="-30%" width="160%" height="170%">
+      <feGaussianBlur stdDeviation="34"/>
+    </filter>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+  <g fill="#fff">
+    <circle cx="150" cy="170" r="7" opacity="0.55"/>
+    <circle cx="880" cy="120" r="5" opacity="0.4"/>
+    <circle cx="905" cy="760" r="6" opacity="0.45"/>
+    <circle cx="110" cy="820" r="5" opacity="0.35"/>
+    <circle cx="790" cy="930" r="4" opacity="0.3"/>
+    <circle cx="260" cy="60" r="4" opacity="0.3"/>
+    <path d="M845 260 l10 24 24 10 -24 10 -10 24 -10 -24 -24 -10 24 -10z" opacity="0.7"/>
+    <path d="M176 590 l8 19 19 8 -19 8 -8 19 -8 -19 -19 -8 19 -8z" opacity="0.55"/>
+  </g>
+
+  <!-- soft shadow on the "table", then the hard plastic lip -->
+  <ellipse cx="512" cy="590" rx="330" ry="300" fill="#000" opacity="0.45" filter="url(#drop)"/>
+  <circle cx="512" cy="527" r="329" fill="#C98A00"/>
+
+  <!-- shell -->
+  <circle cx="512" cy="486" r="329" fill="url(#shell)"/>
+  <path d="M237 327 A318 318 0 0 1 787 327" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="9" stroke-linecap="round"/>
+
+  <!-- face -->
+  <circle cx="512" cy="486" r="282" fill="#000" opacity="0.14"/>
+  <circle cx="512" cy="486" r="270" fill="url(#face)"/>
+  <g clip-path="url(#faceClip)">
+    <circle cx="512" cy="486" r="270" fill="url(#faceShade)"/>
+    <ellipse cx="512" cy="356" rx="221" ry="119" fill="url(#gloss)"/>
+  </g>
+  <ellipse cx="682" cy="671" rx="32" ry="16" fill="#fff" opacity="0.4" transform="rotate(-35 682 671)"/>
+
+  <!-- star silhouette (the seed "star" icon, 100x100 viewBox scaled to 66% of the face) -->
+  <g transform="translate(334 308) scale(3.56)">
+    <path d="M50 8 L62 36 L92 38 L69 58 L76 88 L50 72 L24 88 L31 58 L8 38 L38 36 Z" fill="#000" opacity="0.25" stroke="#000" stroke-width="5" stroke-linejoin="round" transform="translate(0 3)"/>
+    <path d="M50 8 L62 36 L92 38 L69 58 L76 88 L50 72 L24 88 L31 58 L8 38 L38 36 Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+</svg>

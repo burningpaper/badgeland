@@ -197,3 +197,11 @@ A one-time-only badge is earned once, ever, so a reward for "3 First lost tooth 
 - **In the reward editor**, picking a one-time-only badge sets "How many" to 1 and locks it, and hides "Earn it again", which could never happen. A line explains that the reward unlocks the moment the badge is earned.
 
 The usual "only badges earned from now on count" line stays visible for these rewards too. If the badge has already been given, a new reward for it will never unlock, and the parent should be able to see that before they save.
+
+## 2026-12-21 — A badge for the home screen
+
+Save Badgeworld to an iPhone home screen and it used to show a blurry screenshot of whatever page was open. Now it has an icon: one Sunshine yellow, level-one badge with a white star, sitting on the night-sky navy the app opens to. The icon follows the badges' own recipe: the plastic lip, the gloss, the drop-shadowed silhouette.
+
+There is one master, `src/app/icon.svg`, drawn by hand. Browsers use it directly. iOS insists on a PNG, Android reads PNGs from a manifest, and old tab strips ask for an `.ico`. So `npm run icons` opens headless WebKit (already installed for the iPad tests), paints the SVG at 180, 192, 512 and 16/32/48 px, and writes `apple-icon.png`, `public/icons/*.png` and a PNG-packed `favicon.ico`. That replaces the default Next.js favicon from the scaffold. The outputs are committed, so Vercel never needs a browser. Next.js picks up `icon.svg`, `apple-icon.png`, `favicon.ico` and the new `manifest.ts` by file name and writes the `<link>` tags itself.
+
+The square is full-bleed on purpose, because iOS and Android cut their own corners. The badge sits inside the central 80% circle, so the 512px image doubles as Android's maskable icon.
