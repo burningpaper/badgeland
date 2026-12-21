@@ -15,7 +15,7 @@ type GateShellProps = {
 
 export function GateShell({ title, subtitle, children, back }: GateShellProps) {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-ground px-6 py-10 text-ink">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-ground px-6 pt-[calc(40px+var(--safe-top))] pb-[calc(40px+var(--safe-bottom))] text-ink">
       <svg
         aria-hidden
         width="40"

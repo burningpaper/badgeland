@@ -169,3 +169,11 @@ Now every category card lists each reward that's linked to it as its own slim ba
 The cards no longer stretch either. The panel had been told to grow to the height of its grid row, which is why a single-reward card stood half a screen tall next to "Latest badges".
 
 The query does the counting (`rewardsFor` in `child.ts`), using the same `badgeCount` copy as the Rewards page, so both screens describe a reward the same way.
+
+## 2026-12-21 — Clearing the clock on the home screen
+
+Added to an iPhone home screen, Badgeworld opened full screen and the title slid straight under the clock. That was half by design: the app asks for a see-through status bar (`black-translucent`) and edge-to-edge layout (`viewport-fit=cover`), so the night sky can fill the whole glass. The missing half was getting the content back out of the way.
+
+Every full-screen wrapper now adds the device's safe-area insets to its own padding: the child and parent layouts, the passcode screens, the collect and reward moments, the error pages, the admin dialog and the parent's bottom sheet. The insets live in four CSS variables (`--safe-top` and friends) so there's one place to read them, and so a test browser can fake an iPhone by overriding them.
+
+The clock is always white in this mode, which disappears against the light parent pages. A fixed night-blue band now sits behind the status bar, the height of the top inset. Over the night sky it's invisible; on the light pages it reads as a header strip. Scrolled content slides under it the way it would in a native app. In an ordinary browser tab every inset is 0, so nothing changes there.

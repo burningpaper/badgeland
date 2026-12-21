@@ -42,6 +42,35 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/*
+ * Added to the home screen, the app runs full screen with a see-through
+ * status bar (black-translucent + viewport-fit=cover), so the page reaches
+ * under the clock, the notch and the home indicator. Every full-screen
+ * wrapper adds these insets to its own padding. In a normal browser tab they
+ * are 0 and nothing moves.
+ */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/*
+ * The status bar's clock is always white in this mode. A night-blue band
+ * behind it keeps it readable over the light parent pages, and gives content
+ * scrolling up something to slide beneath, like a native app.
+ */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--safe-top);
+  background: var(--color-night);
+  z-index: 100;
+  pointer-events: none;
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);

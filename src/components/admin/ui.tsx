@@ -122,7 +122,7 @@ export function ConfirmDialog({
 
   return (
     <Modal>
-      <div className="fixed inset-0 z-50 grid place-items-center p-4">
+      <div className="fixed inset-0 z-50 grid place-items-center p-4 pt-[calc(16px+var(--safe-top))] pb-[calc(16px+var(--safe-bottom))]">
         <button
           type="button"
           aria-label="Cancel"

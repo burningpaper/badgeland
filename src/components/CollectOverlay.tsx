@@ -70,7 +70,7 @@ function BadgeMoment({ item, onCollect, pending, error }: MomentProps & { item: 
       role="dialog"
       aria-modal="true"
       aria-labelledby="collect-title"
-      className="night-sky theme-dark fixed inset-0 z-50 flex flex-col items-center justify-center gap-2 overflow-hidden px-6 py-8 text-center"
+      className="night-sky theme-dark fixed inset-0 z-50 flex flex-col items-center justify-center gap-2 overflow-hidden px-6 pt-[calc(32px+var(--safe-top))] pb-[calc(32px+var(--safe-bottom))] text-center"
     >
       <div className="relative z-20 flex flex-col items-center gap-2">
         <div className="text-[15px] font-extrabold tracking-[.08em] text-sunshine uppercase">
@@ -108,7 +108,7 @@ function RewardMoment({ item, onHooray, pending, error }: MomentProps & { item: 
       role="dialog"
       aria-modal="true"
       aria-labelledby="reward-title"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-2 overflow-hidden bg-[#FFC93C] px-6 py-8 text-center text-ink"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-2 overflow-hidden bg-[#FFC93C] px-6 pt-[calc(32px+var(--safe-top))] pb-[calc(32px+var(--safe-bottom))] text-center text-ink"
     >
       <div className="relative z-20 flex flex-col items-center gap-2">
         <div className="text-[16px] font-extrabold tracking-[.06em] uppercase">{item.reasonLabel}</div>

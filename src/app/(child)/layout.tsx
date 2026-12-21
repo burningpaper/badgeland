@@ -13,7 +13,7 @@ export default async function ChildLayout({ children }: { children: ReactNode })
   const version = await getVersion(db);
   const pending = await getPendingCelebrations(db);
   return (
-    <NightSky className="flex flex-col gap-[18px] px-5 pt-6 pb-8 md:px-9 md:pt-[26px]">
+    <NightSky className="flex flex-col gap-[18px] pl-[calc(20px+var(--safe-left))] pr-[calc(20px+var(--safe-right))] pt-[calc(24px+var(--safe-top))] pb-[calc(32px+var(--safe-bottom))] md:pl-[calc(36px+var(--safe-left))] md:pr-[calc(36px+var(--safe-right))] md:pt-[calc(26px+var(--safe-top))]">
       <ChildNav />
       {children}
       <CollectOverlay items={pending} />

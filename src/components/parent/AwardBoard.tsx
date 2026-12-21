@@ -186,7 +186,7 @@ function DetailPanel({
   return (
     <aside
       aria-label={`${badge.name} details`}
-      className={`fixed inset-x-0 bottom-0 z-30 flex max-h-[88dvh] flex-col gap-3 overflow-y-auto rounded-t-[24px] bg-white p-[22px] shadow-[0_-12px_40px_rgba(27,31,75,0.25)] md:static md:z-auto md:max-h-none md:rounded-[20px] md:shadow-none ${
+      className={`fixed inset-x-0 bottom-0 z-30 flex max-h-[88dvh] flex-col gap-3 overflow-y-auto rounded-t-[24px] bg-white p-[22px] pb-[calc(22px+var(--safe-bottom))] md:pb-[22px] shadow-[0_-12px_40px_rgba(27,31,75,0.25)] md:static md:z-auto md:max-h-none md:rounded-[20px] md:shadow-none ${
         open ? "sheet-up" : "max-md:hidden"
       }`}
     >

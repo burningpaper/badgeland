@@ -48,7 +48,7 @@ export function CelebrationPreview({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="night-sky theme-dark fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 overflow-hidden px-6 text-center"
+        className="night-sky theme-dark fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 overflow-hidden px-6 pt-[calc(0px+var(--safe-top))] pb-[calc(0px+var(--safe-bottom))] text-center"
       >
         <div className="relative z-20 text-[15px] font-extrabold tracking-[.08em] text-sunshine uppercase">
           Preview
