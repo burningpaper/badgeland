@@ -202,7 +202,7 @@ Glossy "toy plastic". The child view is a dark night-sky (#141A44 with two tiled
 ### 10.4 Screens (all present in the design)
 | Screen | Notes / adjustments |
 |---|---|
-| Child · Progress | Level totals row (L1/L2/L3 counts, "n more for a Level 2"), category cards with progress bar + next reward, "Latest badges" panel. Nav: Progress · My badges · Rewards · Grown-ups. |
+| Child · Progress | Level totals row (L1/L2/L3 counts only; levels are per category, so a single "n more for a Level 2" line would mislead), category cards with progress bar + next reward, "Latest badges" panel. Nav: Progress · My badges · Rewards · Grown-ups. |
 | Child · My badges | Grid with category filter pills; earned badges show `×n` count; unearned show locked. |
 | Child · Rewards | "Working toward" cards with bar and "n to go"; "Earned" list — due rewards in Sunshine ("Ready! Ask a grown-up"), delivered with a green tick. |
 | Child · Collect a badge | Full-screen: category · level eyebrow, "You earned a badge!", big badge with sunburst rays, name, description, **Collect** button, "n more for a Level 2". This is the §7.1 collect moment. |

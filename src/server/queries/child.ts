@@ -122,7 +122,13 @@ async function allBadges(db: Db) {
 
 // ---------- Progress board ----------
 
-export type LevelTotal = { level: Level; count: number; next: string };
+/**
+ * Just the count. There used to be a "3 more for a Level 2" line here, but levels
+ * are set per category and the line quietly picked the closest one, which read
+ * as if it applied to every category. Level-up hints now live only in the
+ * collect moment, where the category is the badge just earned.
+ */
+export type LevelTotal = { level: Level; count: number };
 /** One reward bar on a category card: "Movie night · 3 of 4 Bedtime badges". */
 export type CategoryReward = {
   rewardId: string;
@@ -157,7 +163,6 @@ export async function getChildProgress(db: Db, now: Date = new Date()): Promise<
   const levels: LevelTotal[] = ([1, 2, 3] as const).map((level) => ({
     level,
     count: view.collected.filter((a) => a.level === level).length,
-    next: nextLevelCopy(level, cats, view.waiting, view.collected.some((a) => a.level === 3)),
   }));
 
   const categoryCards = cats.map((category) => {
@@ -191,22 +196,6 @@ export async function getChildProgress(db: Db, now: Date = new Date()): Promise<
     });
 
   return { childName: settings.childName, levels, categories: categoryCards, latest };
-}
-
-/** "3 more for a Level 2" — from whichever category is closest to its next level-up. */
-function nextLevelCopy(
-  level: Level,
-  cats: Category[],
-  waiting: (categoryId: string, level: Level) => number,
-  hasLevelThree: boolean,
-): string {
-  if (level === 3) return hasLevelThree ? "Top level reached!" : "The biggest of all";
-  const gaps = cats.flatMap((c) => {
-    const threshold = level === 1 ? c.l1ToL2Count : c.l2ToL3Count;
-    return threshold === null ? [] : [Math.max(1, threshold - waiting(c.id, level))];
-  });
-  if (gaps.length === 0) return "Keep collecting!";
-  return `${Math.min(...gaps)} more for a Level ${level + 1}`;
 }
 
 function rewardTouchesCategory(reward: Reward, categoryId: string, badgeCategory: (badgeId: string) => string | undefined) {

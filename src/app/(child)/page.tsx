@@ -81,10 +81,7 @@ function LevelCard({ total, delay }: { total: LevelTotal; delay: number }) {
         locked={total.level === 3 && total.count === 0}
       />
       <div className="min-w-9 text-center font-display text-[50px] leading-none font-extrabold">{total.count}</div>
-      <div className="flex flex-col gap-0.5 md:max-lg:basis-full">
-        <div className="font-display text-[21px] leading-tight font-bold">Level {total.level} badges</div>
-        <div className="text-[15px] font-bold text-soft">{total.next}</div>
-      </div>
+      <div className="font-display text-[21px] leading-tight font-bold md:max-lg:basis-full">Level {total.level} badges</div>
     </Panel>
   );
 }

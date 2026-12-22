@@ -209,3 +209,9 @@ The square is full-bleed on purpose, because iOS and Android cut their own corne
 ## 2026-12-22 — Which box is which, on a phone
 
 The Levels grid has two boxes per category: Level 1 badges for a Level 2, and Level 2 badges for a Level 3. On an iPad those headings sit above the columns. On a phone the heading row was hidden, because each category name takes a line of its own and the columns no longer line up under it. Nothing took its place, so the second box was a mystery number. A heading row at the top wouldn't help either: by the fifth category it has scrolled away. So on phones each box now carries its own short label ("Level 1s for a Level 2", "Level 2s for a Level 3"). The iPad layout is unchanged, and screen readers still get the full name from each input's aria-label.
+
+## 2026-12-22 — The hint that pointed nowhere in particular
+
+Under each level total on the Progress screen sat a line like "8 more for a Level 2". It looked like a promise about Ren's badges in general. But levels are set per category, and the line had quietly picked whichever category was closest to its next level-up, without saying which. A parent reading it couldn't tell which category it meant.
+
+It's gone. The totals row is now just the counts: how many Level 1, 2 and 3 badges. Level-up hints survive in one place, the collect moment, where the category is obvious because it's the badge Ren just earned. `nextLevelCopy` was deleted with it, and `LevelTotal` lost its `next` field.

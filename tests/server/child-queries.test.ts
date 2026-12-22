@@ -46,7 +46,7 @@ describe("the child sees only what they've collected", () => {
 
     await collectAward(db, second.awards[0].id);
     const progress = await getChildProgress(db, later);
-    expect(progress.levels[0]).toEqual({ level: 1, count: 2, next: "3 more for a Level 2" });
+    expect(progress.levels[0]).toEqual({ level: 1, count: 2 });
     expect(progress.categories[0]).toMatchObject({ name: "Chores", earned: 2 });
     expect(progress.categories[0].rewards).toMatchObject([{ name: "Sticker", countLabel: "2 of 3 Tidy room badges" }]);
     expect((await getChildBadges(db)).find((b) => b.id === world.tidy)).toMatchObject({ times: 2, locked: false });
@@ -141,7 +141,7 @@ describe("the child sees only what they've collected", () => {
 });
 
 describe("getChildProgress", () => {
-  it("counts lifetime badges per level and says how far the next level-up is", async () => {
+  it("counts lifetime badges per level, with no cross-category level-up hint", async () => {
     const db = await createTestDb();
     const world = await buildWorld(db, { l1ToL2: 5, l2ToL3: 4 });
     await awardTimes(db, world.tidy, 7);
@@ -150,9 +150,9 @@ describe("getChildProgress", () => {
     const { childName, levels, latest } = await getChildProgress(db, later);
     expect(childName).toBe("Sam");
     expect(levels).toEqual([
-      { level: 1, count: 7, next: "3 more for a Level 2" },
-      { level: 2, count: 1, next: "3 more for a Level 3" },
-      { level: 3, count: 0, next: "The biggest of all" },
+      { level: 1, count: 7 },
+      { level: 2, count: 1 },
+      { level: 3, count: 0 },
     ]);
     expect(latest).toHaveLength(4);
     expect(latest[0]).toMatchObject({ name: "Tidy room", when: "Today" });
