@@ -17,9 +17,11 @@ import { FormError, fieldClass, labelClass } from "./ui";
 type Props = { categories: AdminCategory[]; celebrations: LevelCelebrationView[]; animations: AnimationOption[] };
 type Counts = Record<string, { l1ToL2: string; l2ToL3: string }>;
 
+// On a phone the heading row is hidden (each category name takes a line of its
+// own), so every input carries the short label above it instead.
 const COLUMNS = [
-  { key: "l1ToL2", label: "Level 1 badges for a Level 2" },
-  { key: "l2ToL3", label: "Level 2 badges for a Level 3" },
+  { key: "l1ToL2", label: "Level 1 badges for a Level 2", short: "Level 1s for a Level 2" },
+  { key: "l2ToL3", label: "Level 2 badges for a Level 3", short: "Level 2s for a Level 3" },
 ] as const;
 
 export function LevelsPanel({ categories, celebrations, animations }: Props) {
@@ -84,21 +86,25 @@ export function LevelsPanel({ categories, celebrations, animations }: Props) {
                 {c.name}
               </span>
               {COLUMNS.map((col) => (
-                <input
-                  key={col.key}
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={50}
-                  aria-label={`${c.name}: ${col.label}`}
-                  className={fieldClass}
-                  value={counts[c.id][col.key]}
-                  onFocus={() => setFocusedId(c.id)}
-                  onChange={(e) => {
-                    setFocusedId(c.id);
-                    setCounts((all) => ({ ...all, [c.id]: { ...all[c.id], [col.key]: e.target.value } }));
-                  }}
-                />
+                <label key={col.key} className="flex flex-col gap-1">
+                  <span aria-hidden className="text-[13px] font-bold text-soft-ink sm:hidden">
+                    {col.short}
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={50}
+                    aria-label={`${c.name}: ${col.label}`}
+                    className={fieldClass}
+                    value={counts[c.id][col.key]}
+                    onFocus={() => setFocusedId(c.id)}
+                    onChange={(e) => {
+                      setFocusedId(c.id);
+                      setCounts((all) => ({ ...all, [c.id]: { ...all[c.id], [col.key]: e.target.value } }));
+                    }}
+                  />
+                </label>
               ))}
             </div>
           ))}
